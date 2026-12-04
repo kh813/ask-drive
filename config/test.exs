@@ -11,7 +11,11 @@ config :ask_drive, AskDrive.Repo,
   pool: Ecto.Adapters.SQL.Sandbox,
   # each sandboxed test holds SQLite's write lock until it ends, so a writer can wait on a
   # parallel test for a while; the default 5 s was too short on the slower CI runners
-  busy_timeout: 30_000
+  busy_timeout: 30_000,
+  # each test's sandbox transaction takes the write lock when it begins. A deferred one starts
+  # as a reader, and turning into a writer after another connection wrote fails at once with
+  # "Database busy" (SQLite doesn't wait on busy_timeout then); an immediate one waits its turn
+  default_transaction_mode: :immediate
 
 # The suite exercises the real login/elevation flow; tests opt into POC mode explicitly.
 config :ask_drive, auth_disabled_by_default: false
