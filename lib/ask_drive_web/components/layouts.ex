@@ -296,7 +296,7 @@ defmodule AskDriveWeb.Layouts do
       <main class={[
         "px-3 sm:px-6 lg:px-8",
         if(@fill,
-          do: "pt-4 sm:pt-6 short:pt-2 pb-2 flex-1 min-h-0 overflow-y-auto",
+          do: "pt-4 sm:pt-6 short:pt-2 pb-0 sm:pb-2 flex-1 min-h-0 overflow-y-auto",
           else: "py-4 sm:py-6"
         )
       ]}>

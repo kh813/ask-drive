@@ -24,6 +24,18 @@ defmodule AskDriveWeb.MobileLayoutTest do
       assert has_element?(view, "#chat-touch-hint.sm\\:touch\\:tall\\:block")
     end
 
+    test "on a phone only the header and the question box stay put", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/it-support")
+
+      # the status line, the conversation and the AI note scroll as the page's content
+      assert has_element?(view, "#chat-shell.max-sm\\:block")
+      assert has_element?(view, "#chat-messages.max-sm\\:overflow-visible")
+      assert has_element?(view, "#chat-input-bar.max-sm\\:sticky.max-sm\\:bottom-0")
+      # the note: under the conversation on a phone, under the box on a PC
+      assert has_element?(view, "#chat-shell > #chat-disclaimer-inline.sm\\:hidden")
+      assert has_element?(view, "#chat-input-bar #chat-disclaimer.hidden.sm\\:block")
+    end
+
     test "a phone gets the box at full width with the buttons on the line below", %{conn: conn} do
       {:ok, view, _html} = live(conn, ~p"/it-support")
 

@@ -684,7 +684,11 @@ defmodule AskDriveWeb.ChatLive do
       <% else %>
         <%!-- Fills what the layout leaves of the visible height (Layouts.app fill), whatever
               the banner and header take, so the question box stays on screen (spec F-439) --%>
-        <div id="chat-shell" class="flex flex-col h-full">
+        <%!-- On a phone (max-sm) only the header and the question box stay put: the status
+              line with 「履歴」「会話をリセット」, the conversation and the note that AI can be
+              wrong scroll together as the page's content, so the conversation gets the screen
+              (spec F-439). On a PC the conversation scrolls on its own, as before. --%>
+        <div id="chat-shell" class="flex flex-col h-full max-sm:block max-sm:h-auto">
           <%!-- Status Bar --%>
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-zinc-200 dark:border-zinc-800">
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -911,10 +915,10 @@ defmodule AskDriveWeb.ChatLive do
             phx-hook=".ChatScroll"
             data-count={length(@messages)}
             data-latest={@latest_question}
-            class="flex-1 overflow-y-auto space-y-6 pr-2 mb-4 scroll-smooth"
+            class="flex-1 overflow-y-auto space-y-6 pr-2 mb-4 scroll-smooth max-sm:overflow-visible max-sm:pr-0 max-sm:mb-3"
           >
             <%= if @messages == [] do %>
-              <div class="h-full flex flex-col items-center justify-center text-center p-8 text-zinc-400 dark:text-zinc-500">
+              <div class="h-full flex flex-col items-center justify-center text-center p-8 max-sm:py-12 text-zinc-400 dark:text-zinc-500">
                 <div class="w-12 h-12 rounded-2xl bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center mb-3">
                   <.icon name="hero-chat-bubble-left-right" class="w-6 h-6 text-zinc-400" />
                 </div>
@@ -1393,7 +1397,8 @@ defmodule AskDriveWeb.ChatLive do
             // being written) leave the scroll position alone, so it can be read undisturbed.
             // On a short chat area (a phone, spec F-439) the answer would start low down or out
             // of sight below a long question, so when it begins further down than 40% of the
-            // area, its start is brought to the top instead.
+            // area, its start is brought to the top instead. On a phone the conversation does
+            // not scroll on its own but with the page's content (<main>), so that is scrolled.
             export default {
               mounted() {
                 this.count = this.el.dataset.count
@@ -1406,19 +1411,36 @@ defmodule AskDriveWeb.ChatLive do
                 const latest = this.el.dataset.latest
                 const last = latest && document.getElementById(`msg-${latest}`)
                 if (!last) return
-                const offset = el => el.getBoundingClientRect().top - this.el.getBoundingClientRect().top
+                const box =
+                  getComputedStyle(this.el).overflowY === "visible" ? this.el.closest("main") : this.el
+                if (!box) return
+                const offset = el => el.getBoundingClientRect().top - box.getBoundingClientRect().top
                 let answer = last.nextElementSibling
                 while (answer && answer.dataset.role !== "assistant") answer = answer.nextElementSibling
                 const target =
-                  answer && offset(answer) - offset(last) > this.el.clientHeight * 0.4 ? answer : last
-                this.el.scrollTo({top: this.el.scrollTop + offset(target) - 8, behavior: "smooth"})
+                  answer && offset(answer) - offset(last) > box.clientHeight * 0.4 ? answer : last
+                box.scrollTo({top: box.scrollTop + offset(target) - 8, behavior: "smooth"})
               }
             }
           </script>
 
+          <%!-- a phone: the note goes with the conversation, under the last answer --%>
+          <p
+            id="chat-disclaimer-inline"
+            class="sm:hidden mb-3 text-[10px] text-zinc-400 dark:text-zinc-500 text-center"
+          >
+            {gettext(
+              "AI responses may contain errors. Always verify critical information against the original Google Drive documents."
+            )}
+          </p>
+
           <%!-- Bottom Input Bar: a new question (a thread of its own, F-431) --%>
-          <%!-- clear of the iPhone's home indicator (viewport-fit=cover, spec F-439) --%>
-          <div class="pt-2 pb-[env(safe-area-inset-bottom)] border-t border-zinc-200 dark:border-zinc-800 space-y-1.5">
+          <%!-- clear of the iPhone's home indicator (viewport-fit=cover, spec F-439); on a phone
+                it stays at the bottom of the screen while the content scrolls under it --%>
+          <div
+            id="chat-input-bar"
+            class="pt-2 pb-[env(safe-area-inset-bottom)] border-t border-zinc-200 dark:border-zinc-800 space-y-1.5 max-sm:sticky max-sm:bottom-0 max-sm:z-10 max-sm:bg-base-100 max-sm:pb-[max(0.5rem,env(safe-area-inset-bottom))]"
+          >
             <p
               :if={@messages != []}
               id="new-question-hint"
@@ -1524,7 +1546,7 @@ defmodule AskDriveWeb.ChatLive do
             </p>
             <p
               id="chat-disclaimer"
-              class="text-[10px] text-zinc-400 dark:text-zinc-500 text-center pt-0.5"
+              class="hidden sm:block text-[10px] text-zinc-400 dark:text-zinc-500 text-center pt-0.5"
             >
               {gettext(
                 "AI responses may contain errors. Always verify critical information against the original Google Drive documents."
