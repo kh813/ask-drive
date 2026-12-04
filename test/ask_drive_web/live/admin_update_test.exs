@@ -72,7 +72,9 @@ defmodule AskDriveWeb.AdminUpdateTest do
     AskDrive.Updates.save_platform(%{update_latest_version: AskDrive.version()})
     {:ok, view, _html} = live(conn, "/admin?tab=update")
     assert has_element?(view, "#start-update-btn[disabled]")
-    assert has_element?(view, "#start-update-hint", "最新版で稼働しています")
+    # the version box says it is the latest; no second note by the button
+    assert has_element?(view, "#update-latest", "最新です")
+    refute has_element?(view, "#start-update-hint")
 
     # and the server refuses it too
     view |> form("#start-update-form", %{"wait" => "boundary"}) |> render_submit()

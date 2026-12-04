@@ -567,7 +567,7 @@ msgstr ""
 #: lib/ask_drive_web/live/admin_live.ex:8024
 #: lib/ask_drive_web/live/chat_live.ex:840
 #: lib/ask_drive_web/live/ollama_panel.ex:313
-#: lib/ask_drive_web/live/update_panel.ex:585
+#: lib/ask_drive_web/live/update_panel.ex:580
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
@@ -1027,7 +1027,7 @@ msgstr ""
 msgid "(you)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:523
+#: lib/ask_drive_web/live/update_panel.ex:518
 #, elixir-autogen, elixir-format
 msgid ") registered on the server."
 msgstr ""
@@ -1179,7 +1179,7 @@ msgstr ""
 msgid "API usage & logs"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:347
+#: lib/ask_drive_web/live/update_panel.ex:447
 #, elixir-autogen, elixir-format
 msgid "Abort"
 msgstr ""
@@ -1384,7 +1384,7 @@ msgstr ""
 msgid "At least one account must be eligible for admin elevation. Allow another account to elevate first."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:503
+#: lib/ask_drive_web/live/update_panel.ex:498
 #, elixir-autogen, elixir-format
 msgid "At the start of the night window. When one is found, it is shown on this screen and in the admin screen header."
 msgstr ""
@@ -1496,12 +1496,12 @@ msgstr ""
 msgid "Blank: the nightly batch model"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:646
+#: lib/ask_drive_web/live/update_panel.ex:641
 #, elixir-autogen, elixir-format
 msgid "Build done (restart manually)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:643
+#: lib/ask_drive_web/live/update_panel.ex:638
 #, elixir-autogen, elixir-format
 msgid "Building"
 msgstr ""
@@ -1546,7 +1546,7 @@ msgstr ""
 msgid "Can't read these as proxy IPs: %{values}"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:344
+#: lib/ask_drive_web/live/update_panel.ex:444
 #, elixir-autogen, elixir-format
 msgid "Cancel the build? (The running server is not affected.)"
 msgstr ""
@@ -1657,12 +1657,12 @@ msgstr ""
 msgid "Chat summary model name"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:501
+#: lib/ask_drive_web/live/update_panel.ex:496
 #, elixir-autogen, elixir-format
 msgid "Check for a new version every night"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:308
+#: lib/ask_drive_web/live/update_panel.ex:311
 #, elixir-autogen, elixir-format
 msgid "Check for the latest version with “Check now” to be able to update."
 msgstr ""
@@ -1942,7 +1942,7 @@ msgstr ""
 msgid "Delete group %{name}?"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:581
+#: lib/ask_drive_web/live/update_panel.ex:576
 #, elixir-autogen, elixir-format
 msgid "Delete the Google Chat webhook URL? (Notifications will stop arriving.)"
 msgstr ""
@@ -2263,7 +2263,7 @@ msgstr ""
 msgid "Enter a desk name."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:553
+#: lib/ask_drive_web/live/update_panel.ex:548
 #, elixir-autogen, elixir-format
 msgid "Enter a name (e.g. AskDrive), save, and copy the URL shown"
 msgstr ""
@@ -2323,7 +2323,7 @@ msgstr ""
 msgid "Estimated tokens"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:521
+#: lib/ask_drive_web/live/update_panel.ex:516
 #, elixir-autogen, elixir-format
 msgid "Even with automatic updates, if the build fails the running version keeps running. Switching over automatically by restarting requires AskDrive to be a resident service ("
 msgstr ""
@@ -2372,7 +2372,7 @@ msgstr ""
 msgid "Failed"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:647
+#: lib/ask_drive_web/live/update_panel.ex:642
 #, elixir-autogen, elixir-format
 msgid "Failed / cancelled"
 msgstr ""
@@ -2707,7 +2707,7 @@ msgstr ""
 msgid "If you see \"This site can't be reached\" (this is expected)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:549
+#: lib/ask_drive_web/live/update_panel.ex:544
 #, elixir-autogen, elixir-format
 msgid "In Google Chat, open the space to notify, then space name → “Apps & integrations” → “Add webhooks”"
 msgstr ""
@@ -3127,7 +3127,7 @@ msgstr ""
 msgid "Nightly check for new versions"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:494
+#: lib/ask_drive_web/live/update_panel.ex:489
 #, elixir-autogen, elixir-format
 msgid "Nightly updates"
 msgstr ""
@@ -3322,7 +3322,7 @@ msgstr ""
 msgid "Note: If you are using a browser on the AskDrive server itself ("
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:537
+#: lib/ask_drive_web/live/update_panel.ex:532
 #, elixir-autogen, elixir-format
 msgid "Notifications (Google Chat)"
 msgstr ""
@@ -3433,7 +3433,7 @@ msgstr ""
 msgid "On (via the gateway only)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:515
+#: lib/ask_drive_web/live/update_panel.ex:510
 #, elixir-autogen, elixir-format
 msgid "On a night when a new version is found, AskDrive will update and restart automatically. Continue?"
 msgstr ""
@@ -3538,7 +3538,7 @@ msgstr ""
 msgid "Password:"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:554
+#: lib/ask_drive_web/live/update_panel.ex:549
 #, elixir-autogen, elixir-format
 msgid "Paste it below, save, and check that “Send test” arrives"
 msgstr ""
@@ -3608,7 +3608,7 @@ msgstr ""
 msgid "Ports and reverse proxies"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:542
+#: lib/ask_drive_web/live/update_panel.ex:537
 #, elixir-autogen, elixir-format
 msgid "Posts to a Google Chat space when an update starts and when the new version has started and is running normally (automatic and manual alike). If only the start notice arrives and no completion notice follows, AskDrive may have failed to start after the restart. A failed build, or starting on the old version, is also notified."
 msgstr ""
@@ -3805,17 +3805,17 @@ msgstr ""
 msgid "Resolved: %{time}"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:361
+#: lib/ask_drive_web/live/update_panel.ex:461
 #, elixir-autogen, elixir-format
 msgid "Restart now"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:355
+#: lib/ask_drive_web/live/update_panel.ex:455
 #, elixir-autogen, elixir-format
 msgid "Restart now without waiting for the batch? The file (or chunk) being processed will be redone."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:645
+#: lib/ask_drive_web/live/update_panel.ex:640
 #, elixir-autogen, elixir-format
 msgid "Restarting"
 msgstr ""
@@ -3923,11 +3923,6 @@ msgstr ""
 msgid "Running AskDrive version"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:307
-#, elixir-autogen, elixir-format
-msgid "Running the latest version."
-msgstr ""
-
 #: lib/ask_drive_web/live/admin_live.ex:1022
 #, elixir-autogen, elixir-format
 msgid "Running the latest version. No update available."
@@ -3943,7 +3938,7 @@ msgstr ""
 msgid "Runs Google Drive sync, ingestion and QA generation automatically in the night window. Manual runs work even when off. New desks start off while being set up."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:513
+#: lib/ask_drive_web/live/update_panel.ex:508
 #, elixir-autogen, elixir-format
 msgid "Runs before the nightly batch; the batch starts after the restart."
 msgstr ""
@@ -3962,7 +3957,7 @@ msgstr ""
 #: lib/ask_drive_web/live/admin_live.ex:7779
 #: lib/ask_drive_web/live/admin_live.ex:7880
 #: lib/ask_drive_web/live/gateway_panel.ex:130
-#: lib/ask_drive_web/live/update_panel.ex:602
+#: lib/ask_drive_web/live/update_panel.ex:597
 #, elixir-autogen, elixir-format
 msgid "Save"
 msgstr ""
@@ -4062,12 +4057,12 @@ msgstr ""
 msgid "Self-signed certificate (browsers show a warning)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:595
+#: lib/ask_drive_web/live/update_panel.ex:590
 #, elixir-autogen, elixir-format
 msgid "Send test"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:592
+#: lib/ask_drive_web/live/update_panel.ex:587
 #, elixir-autogen, elixir-format
 msgid "Sending…"
 msgstr ""
@@ -4407,7 +4402,7 @@ msgstr ""
 msgid "Test connection (with the values entered)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:609
+#: lib/ask_drive_web/live/update_panel.ex:604
 #, elixir-autogen, elixir-format
 msgid "Test notice sent. Check that it arrived in the Google Chat space."
 msgstr ""
@@ -4815,7 +4810,7 @@ msgstr ""
 msgid "Update AskDrive to v%{version}? Once the build is done, it restarts for about 30 seconds."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:512
+#: lib/ask_drive_web/live/update_panel.ex:507
 #, elixir-autogen, elixir-format
 msgid "Update automatically when a new version is found"
 msgstr ""
@@ -4965,7 +4960,7 @@ msgstr ""
 msgid "Waiting for generation (ingested)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:644
+#: lib/ask_drive_web/live/update_panel.ex:639
 #, elixir-autogen, elixir-format
 msgid "Waiting to restart"
 msgstr ""
@@ -4975,12 +4970,12 @@ msgstr ""
 msgid "Watch RAM usage"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:570
+#: lib/ask_drive_web/live/update_panel.ex:565
 #, elixir-autogen, elixir-format
 msgid "Webhook URL (not set)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:569
+#: lib/ask_drive_web/live/update_panel.ex:564
 #, elixir-autogen, elixir-format
 msgid "Webhook URL (set; enter only to change it)"
 msgstr ""
@@ -5156,7 +5151,7 @@ msgstr ""
 msgid "host names). Open"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:329
+#: lib/ask_drive_web/live/update_panel.ex:429
 #, elixir-autogen, elixir-format
 msgid "latest version"
 msgstr ""
@@ -5201,7 +5196,7 @@ msgstr ""
 msgid "pdftotext (PDF extraction)"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:332
+#: lib/ask_drive_web/live/update_panel.ex:432
 #, elixir-autogen, elixir-format
 msgid "started %{time}"
 msgstr ""
@@ -7072,32 +7067,27 @@ msgstr ""
 msgid "v%{version} needs %{needs} (this server: Elixir %{elixir}, Erlang/OTP %{otp}). Update Elixir / Erlang on the server first, as the README describes."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:396
-#, elixir-autogen, elixir-format
-msgid "A new version is first released as an RC (vX.Y.Z-rc.N) to try on a development server. Updating to an RC is always by hand; nightly updates never go from a stable version to an RC. From an RC, a newer stable version is taken by hand or at night as usual."
-msgstr ""
-
 #: lib/ask_drive_web/live/update_panel.ex:101
 #, elixir-autogen, elixir-format
 msgid "Failed:"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:483
+#: lib/ask_drive_web/live/update_panel.ex:405
 #, elixir-autogen, elixir-format
 msgid "Go back to stable v%{version}"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:475
+#: lib/ask_drive_web/live/update_panel.ex:397
 #, elixir-autogen, elixir-format
 msgid "Go back to stable v%{version} and restore the databases to %{time}? What happened since is lost (the current databases are kept aside)."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:465
+#: lib/ask_drive_web/live/update_panel.ex:387
 #, elixir-autogen, elixir-format
 msgid "Go back to stable v%{version}: the databases are restored to the copy taken at %{time}, before the RC. What happened since (index updates, sign-ins, questions, settings, desks created) is lost; the index catches up with the next nightly sync."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:421
+#: lib/ask_drive_web/live/update_panel.ex:343
 #, elixir-autogen, elixir-format
 msgid "Latest RC version"
 msgstr ""
@@ -7112,20 +7102,10 @@ msgstr ""
 msgid "Nothing made during the RC needs to be applied again or redone."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:407
-#, elixir-autogen, elixir-format
-msgid "Only on a development server. When on, “Check now” also looks for RC versions."
-msgstr ""
-
 #: lib/ask_drive_web/live/admin_live.ex:2946
 #: lib/ask_drive_web/live/update_panel.ex:148
 #, elixir-autogen, elixir-format
 msgid "RC"
-msgstr ""
-
-#: lib/ask_drive_web/live/update_panel.ex:393
-#, elixir-autogen, elixir-format
-msgid "RC versions"
 msgstr ""
 
 #: lib/ask_drive/updates.ex:356
@@ -7133,12 +7113,12 @@ msgstr ""
 msgid "RC v%{rc} can't be updated to directly from v%{current}. Update to a newer stable version first."
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:410
+#: lib/ask_drive_web/live/update_panel.ex:332
 #, elixir-autogen, elixir-format
 msgid "RC versions are for development servers. Going back from an RC restores the databases to the copy taken before it, and what happened during the RC (index, sign-ins, questions, settings) is lost. Turn on?"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:405
+#: lib/ask_drive_web/live/update_panel.ex:325
 #, elixir-autogen, elixir-format
 msgid "Receive RC version updates"
 msgstr ""
@@ -7189,12 +7169,17 @@ msgstr ""
 msgid "To redo:"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:449
+#: lib/ask_drive_web/live/update_panel.ex:371
 #, elixir-autogen, elixir-format
 msgid "Update to RC v%{version}"
 msgstr ""
 
-#: lib/ask_drive_web/live/update_panel.ex:442
+#: lib/ask_drive_web/live/update_panel.ex:364
 #, elixir-autogen, elixir-format
 msgid "Update to RC v%{version}? RC versions are not for production. Just before the restart all databases are copied; going back to a stable version restores that copy and loses what happened during the RC."
+msgstr ""
+
+#: lib/ask_drive_web/live/update_panel.ex:327
+#, elixir-autogen, elixir-format
+msgid "Only on a development server. When on, “Check now” also looks for RC versions (vX.Y.Z-rc.N), the versions tried before a stable release. Updating to an RC is always by hand (never at night); from an RC, a newer stable version is taken by hand or at night as usual."
 msgstr ""

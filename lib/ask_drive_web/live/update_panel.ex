@@ -260,9 +260,37 @@ defmodule AskDriveWeb.UpdatePanel do
           :if={!@active?}
           id="start-update-form"
           phx-submit="start_update"
-          class="pt-4 border-t border-zinc-200/60 dark:border-zinc-800 space-y-3"
+          class="pt-4 border-t border-zinc-200/60 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-start gap-4 sm:gap-6"
         >
-          <fieldset class="space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
+          <div class="shrink-0 space-y-2 sm:max-w-[16rem]">
+            <%!-- only when a newer version is out: nothing to do on the latest one --%>
+            <button
+              type="submit"
+              id="start-update-btn"
+              disabled={!@next}
+              data-confirm={
+                gettext(
+                  "Update AskDrive to v%{version}? Once the build is done, it restarts for about 30 seconds.",
+                  version: to_string(@next)
+                )
+              }
+              class="w-full sm:w-auto justify-center px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs shadow-sm flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
+            >
+              <.icon name="hero-arrow-down-tray" class="w-4 h-4" />
+              {if @next && @next != @available,
+                do: gettext("Update to v%{version}", version: @next),
+                else: gettext("Update now")}
+            </button>
+            <%!-- on the latest version the box above already says so --%>
+            <span
+              :if={!@next && !@blocked && !(@setting.update_latest_version && !@available)}
+              id="start-update-hint"
+              class="block text-xs text-zinc-500 leading-relaxed"
+            >
+              {gettext("Check for the latest version with “Check now” to be able to update.")}
+            </span>
+          </div>
+          <fieldset class="flex-1 min-w-0 space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
             <legend class="font-medium text-zinc-800 dark:text-zinc-200 mb-1">
               {gettext("If the build finishes while a batch is running")}
             </legend>
@@ -283,48 +311,13 @@ defmodule AskDriveWeb.UpdatePanel do
               </span>
             </label>
           </fieldset>
-          <div class="flex flex-wrap items-center gap-3">
-            <%!-- only when a newer version is out: nothing to do on the latest one --%>
-            <button
-              type="submit"
-              id="start-update-btn"
-              disabled={!@next}
-              data-confirm={
-                gettext(
-                  "Update AskDrive to v%{version}? Once the build is done, it restarts for about 30 seconds.",
-                  version: to_string(@next)
-                )
-              }
-              class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs shadow-sm flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
-            >
-              <.icon name="hero-arrow-down-tray" class="w-4 h-4" />
-              {if @next && @next != @available,
-                do: gettext("Update to v%{version}", version: @next),
-                else: gettext("Update now")}
-            </button>
-            <span :if={!@next && !@blocked} id="start-update-hint" class="text-xs text-zinc-500">
-              {if @setting.update_latest_version && !@available,
-                do: gettext("Running the latest version."),
-                else: gettext("Check for the latest version with “Check now” to be able to update.")}
-            </span>
-          </div>
         </form>
 
         <%!-- RC versions, spec 12.9: part of the updates card --%>
         <div
           id="update-rc"
-          class="pt-4 border-t border-zinc-200/60 dark:border-zinc-800 space-y-4"
+          class="pt-4 border-t border-zinc-200/60 dark:border-zinc-800 space-y-3"
         >
-          <div>
-            <h3 class="font-semibold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <.icon name="hero-beaker" class="w-4 h-4 text-amber-600" /> {gettext("RC versions")}
-            </h3>
-            <p class="text-xs text-zinc-500 mt-1 leading-relaxed max-w-2xl">
-              {gettext(
-                "A new version is first released as an RC (vX.Y.Z-rc.N) to try on a development server. Updating to an RC is always by hand; nightly updates never go from a stable version to an RC. From an RC, a newer stable version is taken by hand or at night as usual."
-              )}
-            </p>
-          </div>
           <AskDriveWeb.FeatureToggle.toggle
             id="toggle-update-rc"
             feature="update_rc"
@@ -332,7 +325,7 @@ defmodule AskDriveWeb.UpdatePanel do
             label={gettext("Receive RC version updates")}
             hint={
               gettext(
-                "Only on a development server. When on, “Check now” also looks for RC versions."
+                "Only on a development server. When on, “Check now” also looks for RC versions (vX.Y.Z-rc.N), the versions tried before a stable release. Updating to an RC is always by hand (never at night); from an RC, a newer stable version is taken by hand or at night as usual."
               )
             }
             confirm_on={
