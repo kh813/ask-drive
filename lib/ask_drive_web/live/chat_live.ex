@@ -715,6 +715,8 @@ defmodule AskDriveWeb.ChatLive do
                 id="history-btn"
                 phx-click="toggle_history"
                 aria-expanded={to_string(@history_open?)}
+                aria-label={gettext("History")}
+                title={gettext("History")}
                 class={[
                   "text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border flex items-center gap-1 transition",
                   if(@history_open?,
@@ -725,15 +727,20 @@ defmodule AskDriveWeb.ChatLive do
                   )
                 ]}
               >
-                <.icon name="hero-clock" class="w-3.5 h-3.5" /> {gettext("History")}
+                <%!-- icon only on a phone, so the buttons share the status line (F-439) --%>
+                <.icon name="hero-clock" class="w-3.5 h-3.5" />
+                <span class="hidden sm:inline">{gettext("History")}</span>
               </button>
               <%= if @messages != [] do %>
                 <button
                   id="reset-chat-btn"
                   phx-click="reset_chat"
+                  aria-label={gettext("Reset conversation")}
+                  title={gettext("Reset conversation")}
                   class="text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center gap-1 transition"
                 >
-                  <.icon name="hero-trash" class="w-3.5 h-3.5" /> {gettext("Reset conversation")}
+                  <.icon name="hero-trash" class="w-3.5 h-3.5" />
+                  <span class="hidden sm:inline">{gettext("Reset conversation")}</span>
                 </button>
               <% end %>
             </div>
@@ -1384,6 +1391,9 @@ defmodule AskDriveWeb.ChatLive do
             // the answer arrives matters: when the question was sent, there may not have been
             // enough below it to bring it to the top. Updates that add no message (a summary
             // being written) leave the scroll position alone, so it can be read undisturbed.
+            // On a short chat area (a phone, spec F-439) the answer would start low down or out
+            // of sight below a long question, so when it begins further down than 40% of the
+            // area, its start is brought to the top instead.
             export default {
               mounted() {
                 this.count = this.el.dataset.count
@@ -1396,8 +1406,12 @@ defmodule AskDriveWeb.ChatLive do
                 const latest = this.el.dataset.latest
                 const last = latest && document.getElementById(`msg-${latest}`)
                 if (!last) return
-                const top = last.getBoundingClientRect().top - this.el.getBoundingClientRect().top
-                this.el.scrollTo({top: this.el.scrollTop + top - 8, behavior: "smooth"})
+                const offset = el => el.getBoundingClientRect().top - this.el.getBoundingClientRect().top
+                let answer = last.nextElementSibling
+                while (answer && answer.dataset.role !== "assistant") answer = answer.nextElementSibling
+                const target =
+                  answer && offset(answer) - offset(last) > this.el.clientHeight * 0.4 ? answer : last
+                this.el.scrollTo({top: this.el.scrollTop + offset(target) - 8, behavior: "smooth"})
               }
             }
           </script>
@@ -1408,7 +1422,7 @@ defmodule AskDriveWeb.ChatLive do
             <p
               :if={@messages != []}
               id="new-question-hint"
-              class="short:hidden text-[11px] text-zinc-500"
+              class="hidden sm:tall:block text-[11px] text-zinc-500"
             >
               {gettext(
                 "This starts a new question, unrelated to the ones above. To ask more about an answer, use \"Ask a follow-up about this answer\" under it."
@@ -1419,8 +1433,10 @@ defmodule AskDriveWeb.ChatLive do
               id="chat-form"
               phx-change="validate"
               phx-submit="send_message"
-              class="flex items-end gap-2"
+              class="flex flex-col sm:flex-row sm:items-end gap-2"
             >
+              <%!-- On a phone the box takes the full width and the buttons go on the line
+                    below, so there is room to see what is being typed (spec F-439) --%>
               <div class="flex-1 relative">
                 <%!-- Enter sends, Shift+Enter adds a line; on a touch device Return adds a line (.ChatComposer) --%>
                 <textarea
@@ -1433,27 +1449,36 @@ defmodule AskDriveWeb.ChatLive do
                   autocomplete="off"
                 >{Phoenix.HTML.Form.normalize_value("textarea", @form[:question].value)}</textarea>
               </div>
-              <button
-                :if={@loading or summarising?(@messages)}
-                type="button"
-                id="stop-btn"
-                phx-click="cancel_answer"
-                title={gettext("Stop answering")}
-                aria-label={gettext("Stop answering")}
-                class="px-3 sm:px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-red-50 hover:border-red-300 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 text-zinc-700 dark:text-zinc-200 font-medium text-sm flex items-center gap-1.5 shadow-sm transition"
-              >
-                <.icon name="hero-stop-circle" class="w-4 h-4" />
-                <span class="hidden sm:inline">{gettext("Stop")}</span>
-              </button>
-              <button
-                type="submit"
-                id="send-btn"
-                disabled={@loading}
-                class="px-4 sm:px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center gap-1.5 shrink-0 shadow-sm transition disabled:opacity-50"
-              >
-                <.icon name="hero-plus" class="w-4 h-4" />
-                <span>{gettext("New question")}</span>
-              </button>
+              <div id="chat-form-buttons" class="flex items-end justify-end gap-2">
+                <%!-- a phone: the hint sits on the buttons' line, left of them --%>
+                <p
+                  id="chat-touch-hint-inline"
+                  class="hidden max-sm:touch:block mr-auto self-center text-[10px] text-zinc-400 dark:text-zinc-500"
+                >
+                  {gettext("Return adds a new line; send with the button")}
+                </p>
+                <button
+                  :if={@loading or summarising?(@messages)}
+                  type="button"
+                  id="stop-btn"
+                  phx-click="cancel_answer"
+                  title={gettext("Stop answering")}
+                  aria-label={gettext("Stop answering")}
+                  class="px-3 sm:px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-red-50 hover:border-red-300 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 text-zinc-700 dark:text-zinc-200 font-medium text-sm flex items-center gap-1.5 shadow-sm transition"
+                >
+                  <.icon name="hero-stop-circle" class="w-4 h-4" />
+                  <span>{gettext("Stop")}</span>
+                </button>
+                <button
+                  type="submit"
+                  id="send-btn"
+                  disabled={@loading}
+                  class="px-4 sm:px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center gap-1.5 shrink-0 shadow-sm transition disabled:opacity-50"
+                >
+                  <.icon name="hero-plus" class="w-4 h-4" />
+                  <span>{gettext("New question")}</span>
+                </button>
+              </div>
             </.form>
             <script :type={Phoenix.LiveView.ColocatedHook} name=".ChatComposer">
               // The question boxes: Enter sends, Shift+Enter starts a new line, and the box
@@ -1493,7 +1518,7 @@ defmodule AskDriveWeb.ChatLive do
             </p>
             <p
               id="chat-touch-hint"
-              class="hidden touch:block short:hidden text-[10px] text-zinc-400 dark:text-zinc-500 text-right"
+              class="hidden sm:touch:tall:block text-[10px] text-zinc-400 dark:text-zinc-500 text-right"
             >
               {gettext("Return adds a new line; send with the button")}
             </p>

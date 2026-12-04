@@ -110,6 +110,7 @@
 /* A phone on its side: so little height that the chat drops the hints around the question
    box and the header drops the signed-in name, to leave room for the conversation (F-439). */
 @custom-variant short (@media (max-height: 500px));
+@custom-variant tall (@media (min-height: 501px));
 
 /* This file is for your main application CSS */
 

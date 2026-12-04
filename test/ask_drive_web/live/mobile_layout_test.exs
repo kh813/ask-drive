@@ -15,7 +15,34 @@ defmodule AskDriveWeb.MobileLayoutTest do
       {:ok, view, _html} = live(conn, ~p"/it-support")
 
       assert has_element?(view, "#chat-keys-hint.sm\\:no-touch\\:block")
-      assert has_element?(view, "#chat-touch-hint.touch\\:block")
+      # a phone: on the buttons' line; a tablet: under the box, as on a PC
+      assert has_element?(
+               view,
+               "#chat-form-buttons #chat-touch-hint-inline.max-sm\\:touch\\:block"
+             )
+
+      assert has_element?(view, "#chat-touch-hint.sm\\:touch\\:tall\\:block")
+    end
+
+    test "a phone gets the box at full width with the buttons on the line below", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/it-support")
+
+      assert has_element?(view, "#chat-form.flex-col.sm\\:flex-row")
+      assert has_element?(view, "#chat-form #chat-form-buttons #send-btn")
+    end
+
+    test "on a phone the chat drops what it can do without, keeping names for readers", %{
+      conn: conn
+    } do
+      {:ok, view, _html} = live(conn, ~p"/it-support")
+      # the header's link to the chat, on the chat itself
+      assert has_element?(view, "#chat-nav-link.hidden.sm\\:inline-block")
+      # icon-only buttons on the status line
+      assert has_element?(view, "#history-btn[aria-label]")
+
+      view |> form("#chat-form", %{"question" => "VPNの設定方法"}) |> render_submit()
+      assert has_element?(view, "#reset-chat-btn[aria-label]")
+      assert has_element?(view, "#new-question-hint.hidden.sm\\:tall\\:block")
     end
 
     test "the chat fills the visible height (dvh) left by the banner and header", %{conn: conn} do

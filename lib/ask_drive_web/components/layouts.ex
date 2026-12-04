@@ -159,7 +159,14 @@ defmodule AskDriveWeb.Layouts do
             <.link
               href={if @app, do: "/" <> @app.slug, else: "/"}
               id="chat-nav-link"
-              class="whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition"
+              class={
+                [
+                  "whitespace-nowrap px-2.5 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-900 dark:text-zinc-100 hover:bg-zinc-200 dark:hover:bg-zinc-700 transition",
+                  # on the chat itself a phone has no use for a link to it, and the header fits
+                  # on one line without it (spec F-439)
+                  @fill && "hidden sm:inline-block"
+                ]
+              }
             >
               {if @app, do: gettext("Chat"), else: gettext("Desk list")}
             </.link>
