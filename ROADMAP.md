@@ -4,7 +4,7 @@ This document outlines planned improvements, future concepts, and the technical 
 
 ---
 
-## Current Version: `0.2.22` (MVP: Minimum Viable Product)
+## Current Version: `0.2.23` (MVP: Minimum Viable Product)
 - **License**: Changed to [Apache License 2.0](LICENSE) (from MIT) with [NOTICE](NOTICE) file.
 - **Prototype (v0.1.x) to MVP (v0.2.0)**: The core feature set has matured from the initial prototype phase into an operational Minimum Viable Product for enterprise internal deployments.
 - **Multi-lingual Support (i18n)**: English (default) & Japanese (`en` / `ja`) with browser `Accept-Language` auto-detection and UI switcher. The admin screens (desk and platform) are fully available in English (v0.1.41, Gettext with English source strings); text recorded by background work (batch, health check, certificate renewal, updater) stays Japanese.
@@ -48,6 +48,7 @@ This document outlines planned improvements, future concepts, and the technical 
 - **チャット画面のスマートフォン・タブレット対応**（v0.2.20）: iPhone / iPad の Safari、Android の Chrome でチャットを使えるように。画面の高さを実際に見えている高さに合わせて質問欄が画面外に押し出されないようにし、タッチ端末では改行キーで改行・ボタンで送信、入力時の自動ズームの防止、ノッチ・ホームバーの余白、狭い画面と横向きでのヘッダー・案内の調整。管理画面は PC 前提のまま遮断せず、スマートフォンでは「PC での利用を想定」と表示
 - **スマートフォンのチャットの見やすさの改善**（v0.2.21）: iPhone SE 3 での確認を受けて、質問欄を全幅にして送信ボタンを次の行に、固定するのはヘッダーと質問欄だけにして状況の行（「履歴」「会話をリセット」）と AI の注意書きは会話と一緒にスクロール、回答が届いたら回答の先頭まで自動でスクロール。PC は従来どおり
 - **アップデートできる元のバージョンの下限**（v0.2.22）: 間のバージョンを飛ばしたアップデートを原則として認め、飛ばすと壊れるリリースでだけ、リリースに添付する `release.json` に直接アップデートできる元のバージョンの下限を書く。下限より古いバージョンには中継のバージョンと道筋を案内し（管理画面・`./app.sh update`）、夜間の自動アップデートは 1 晩に 1 段ずつ進む。新しいバージョンに必要な Elixir / Erlang がサーバーにないときはアップデートを始めずに知らせる。管理画面からのアップデートは Git 環境でも常にタグを指定する。v0.2.22 自体はどのバージョンからでも直接アップデートできる
+- **RC 版と安定版の切り替え**（v0.2.23）: 新しいバージョンをまず RC 版（`vX.Y.Z-rc.N`）として出し、開発環境で試せるように。全体管理の「インストールとアップデート」に設定「RC 版のアップデートを受け取る」（既定オフ）を置き、オンのときだけ RC 版に手動で上げられる（夜間の自動アップデートは安定版から RC 版へは上げない）。RC 版にする直前に全部の DB をコピーし、「安定版に戻す」でその時点に戻せる。RC 版からより新しい安定版へは手動でも夜間でも進み、起動時に DB が安定版と合うかを確かめ、合わなければ RC 前のコピーに戻す。戻したあとは、RC 版の間の証明書の失効・利用者の無効化・管理者の権限の取り消しをかけ直し、やり直しが必要な変更を一覧に出す。すべてのアップデートの前に DB のバックアップを取る
 - **管理画面の保存と有効化の分離**（v0.1.39〜）: 「保存」は値の保存だけ、機能ごとの有効・無効はスイッチですぐに反映
 
 ---
@@ -65,8 +66,6 @@ This document outlines planned improvements, future concepts, and the technical 
   - Direct 👍 / 👎 answer rating in chat UI, automatically feeding low-rated answers to administrators for Tier 1 FAQ curation.
 
 ### 3. Advanced Networking & Architecture
-- **RC 版と安定版の切り替え**:
-  - 新しいバージョンをまず開発環境に RC 版（release candidate。`vX.Y.Z-rc.N`）として入れて確かめ、問題がなければ安定版として出す。全体管理の「AskDrive のアップデート」に設定「RC 版のアップデートを受け取る」（既定オフ）を置き、オンのときだけ RC 版を候補にして手動で上げられる（安定版から RC 版へは自動で上げない）。RC 版からは、より新しい安定版へ手動でも夜間の自動アップデートでも移れる（設定に関係なく、より新しい RC 版より優先）。安定版から RC 版に上げる直前に DB を丸ごとコピーし、より古い安定版に戻すとき、またはより新しい安定版に進むときに DB の不整合（マイグレーションの指紋・スキーマ）が見つかったときは、そのコピーに差し替える。差し替えで元に戻る証明書の失効と利用者の無効化は自動でかけ直し、証明書の発行・Drive の再認証・設定の変更は「やり直しが必要な変更」として一覧に出す。仕様は [ask-drive-spec.md](ask-drive-spec.md) の 12.9 節（F-1508〜F-1518）、計画は [ask-drive-todo.md](ask-drive-todo.md) の Phase 41（下限の仕組みは v0.2.22 で入れた）。
 - **アップデート通知の Slack・Microsoft Teams 対応**:
   - 現在は Google Chat の Webhook に対応。Google Drive を使う組織でもチャットは Slack や Teams という場合を想定し、通知先を選べるようにする（いずれも Incoming Webhook に JSON を POST する方式）。
 - **コードだけの更新の再起動なし適用（ホットパッチ）**:
