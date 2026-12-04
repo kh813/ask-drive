@@ -4,7 +4,7 @@ This document outlines planned improvements, future concepts, and the technical 
 
 ---
 
-## Current Version: `0.2.19` (MVP: Minimum Viable Product)
+## Current Version: `0.2.20` (MVP: Minimum Viable Product)
 - **License**: Changed to [Apache License 2.0](LICENSE) (from MIT) with [NOTICE](NOTICE) file.
 - **Prototype (v0.1.x) to MVP (v0.2.0)**: The core feature set has matured from the initial prototype phase into an operational Minimum Viable Product for enterprise internal deployments.
 - **Multi-lingual Support (i18n)**: English (default) & Japanese (`en` / `ja`) with browser `Accept-Language` auto-detection and UI switcher. The admin screens (desk and platform) are fully available in English (v0.1.41, Gettext with English source strings); text recorded by background work (batch, health check, certificate renewal, updater) stays Japanese.
@@ -45,6 +45,7 @@ This document outlines planned improvements, future concepts, and the technical 
 - **「もっと詳しく」「やさしく言い直す」と役割ごとの資料**（v0.2.17）: 回答スタイルは窓口の設定を既定に、利用者は AI 要約の下のボタンで同じ抜粋から詳しく・やさしく作り直せる（クラウド API の窓口）。同期するフォルダは URL を貼り付けるとフォルダ ID を取り出して保存。窓口管理者のスタートアップガイド（Step 1〜7）と利用者向けの「チャットの使い方」を追加
 - **macOS の常駐サービスを LaunchDaemon に移行**（v0.2.18）: macOS 15 以降の「ローカルネットワーク」制限で同一 LAN の端末から接続できない問題を解消するため、`/Library/LaunchDaemons/com.askdrive.server.plist` に登録（実行はインストールしたユーザーの権限）。`/etc/sudoers.d/askdrive` で開始・停止・再起動だけをパスワードなしで許可し、`deploy.sh` からの再起動や旧 LaunchAgent からの移行に対応
 - **「対象外にする」メニューが自動更新で閉じる問題の修正**（v0.2.19）: 管理画面の 5 秒ごとの自動更新でも、文書一覧の「対象外にする」メニューやアプリ切り替えなどの開閉式の欄が閉じず、選ぶか閉じるまで開いたままに
+- **チャット画面のスマートフォン・タブレット対応**（v0.2.20）: iPhone / iPad の Safari、Android の Chrome でチャットを使えるように。画面の高さを実際に見えている高さに合わせて質問欄が画面外に押し出されないようにし、タッチ端末では改行キーで改行・ボタンで送信、入力時の自動ズームの防止、ノッチ・ホームバーの余白、狭い画面と横向きでのヘッダー・案内の調整。管理画面は PC 前提のまま遮断せず、スマートフォンでは「PC での利用を想定」と表示
 - **管理画面の保存と有効化の分離**（v0.1.39〜）: 「保存」は値の保存だけ、機能ごとの有効・無効はスイッチですぐに反映
 
 ---
@@ -52,8 +53,6 @@ This document outlines planned improvements, future concepts, and the technical 
 ## Future Enhancements & Roadmap Candidates (0.2.0+)
 
 ### 1. UI / UX & Internationalization (i18n)
-- **チャット画面のモバイル対応（iPhone / iPad）**:
-  - 利用者のチャット画面をスマートフォン・タブレットのブラウザで快適に使えるようにする（画面の高さ、タッチ端末での改行と送信、入力時の自動ズーム、ノッチへの対応など）。管理画面は PC 前提とし、モバイルからのアクセスは遮断しない。計画は [ask-drive-todo.md](ask-drive-todo.md) の Phase 39。
 - **Dark Mode / Theme Customization**:
   - Seamless system/light/dark theme switching and customizable branding per desk (custom logo and color accent).
 
