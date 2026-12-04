@@ -179,9 +179,10 @@ defmodule AskDrive.Updates.Server do
         # what the check of the databases did before the boot (spec 12.9)
         guard = DbGuard.take_result(Path.dirname(marker_path()))
         marker = Map.put(marker, "guard", guard)
-        result = boot_result(marker, Updates.current_version())
+        running = Updates.current_version()
+        result = boot_result(marker, running)
         Logger.info("Updates: #{result}")
-        Updates.save_platform(%{update_last_result: result})
+        Updates.save_platform(Map.merge(%{update_last_result: result}, rc_off(marker, running)))
         Process.send_after(self(), {:resume, marker}, resume_delay())
         # once the server is fully up and answering (F-1507)
         Process.send_after(self(), {:notify_boot, marker}, notify_delay())
@@ -496,7 +497,8 @@ defmodule AskDrive.Updates.Server do
         "アップデート後も v#{running} のままで起動しました（#{by}）。ログ（log/update.log）を確認してください"
 
       marker["kind"] == "rollback" ->
-        "RC 版 v#{from} から安定版 v#{running} に戻しました（#{by}）。#{db_note(guard)}"
+        "RC 版 v#{from} から安定版 v#{running} に戻しました（#{by}）。#{db_note(guard)}。" <>
+          "「RC 版のアップデートを受け取る」はオフにしました"
 
       Updates.rc?(running) ->
         "#{if Updates.rc?(from), do: "RC 版 v#{from}", else: "v#{from}"} から RC 版 v#{running} にアップデートしました（#{by}）"
@@ -510,6 +512,16 @@ defmodule AskDrive.Updates.Server do
       true ->
         "v#{from} から v#{running} にアップデートしました（#{by}）"
     end
+  end
+
+  # F-1513: back on a stable version from an RC, RC versions are no longer offered (the
+  # restored copy has the setting on, as it was turned on before the RC); turned on again to
+  # try the next one
+  @doc false
+  def rc_off(marker, running) do
+    if marker["kind"] == "rollback" and running != marker["from"] and not Updates.rc?(running),
+      do: %{update_rc_enabled: false, update_rc_version: nil, update_rc_blocked: nil},
+      else: %{}
   end
 
   # F-1517: where the databases stand after coming back from an RC

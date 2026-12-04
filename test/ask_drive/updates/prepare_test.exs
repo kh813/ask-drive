@@ -103,4 +103,23 @@ defmodule AskDrive.Updates.PrepareTest do
 
     assert swapped =~ "RC 版にする前"
   end
+
+  test "going back to a stable version turns RC versions off; moving on keeps them (F-1513)" do
+    rollback = %{"kind" => "rollback", "from" => "1.1.0-rc.1"}
+
+    assert Server.rc_off(rollback, "1.0.0") == %{
+             update_rc_enabled: false,
+             update_rc_version: nil,
+             update_rc_blocked: nil
+           }
+
+    assert Server.boot_result(Map.put(rollback, "guard", %{"restored" => false}), "1.0.0") =~
+             "「RC 版のアップデートを受け取る」はオフにしました"
+
+    # the rollback didn't take: still on the RC
+    assert Server.rc_off(rollback, "1.1.0-rc.1") == %{}
+    # on to a newer stable version, or another RC
+    assert Server.rc_off(%{"from" => "1.1.0-rc.2"}, "1.1.0") == %{}
+    assert Server.rc_off(%{"from" => "1.1.0-rc.1"}, "1.1.0-rc.2") == %{}
+  end
 end
