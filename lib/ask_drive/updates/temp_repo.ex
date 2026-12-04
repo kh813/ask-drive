@@ -46,6 +46,13 @@ defmodule AskDrive.Updates.TempRepo do
   The schema as the migrations make it (tables, indexes, triggers and their SQL), leaving out
   SQLite's own tables and the vector tables, which AskDrive recreates at run time when the
   embedding size changes.
+
+  A table is compared by what it holds, not by its `CREATE TABLE` text: its columns sorted by
+  name (type, NOT NULL, default, primary key), its foreign keys and its UNIQUE constraints.
+  The order of the columns depends on the order the migrations ran in: a database that took
+  a migration later than its timestamp (in the history squashed into v0.2.0) has the same
+  columns in another order, and Ecto reads columns by name. Virtual tables, indexes,
+  triggers and views keep their SQL.
   """
   def schema do
     %{rows: rows} =
@@ -55,8 +62,45 @@ defmodule AskDrive.Updates.TempRepo do
       ORDER BY type, name
       """)
 
-    rows
+    Enum.map(rows, fn
+      ["table", name, tbl, "CREATE TABLE" <> _] -> ["table", name, tbl, table_shape(name)]
+      row -> row
+    end)
   end
+
+  defp table_shape(name) do
+    q = ident(name)
+
+    columns =
+      Repo.query!("PRAGMA table_xinfo(#{q})").rows
+      # [cid, name, type, notnull, dflt_value, pk, hidden]: without the position
+      |> Enum.map(fn [_cid | rest] -> rest end)
+      |> Enum.sort()
+
+    foreign_keys =
+      Repo.query!("PRAGMA foreign_key_list(#{q})").rows
+      # [id, seq, table, from, to, on_update, on_delete, match]
+      |> Enum.map(fn [_id | rest] -> rest end)
+      |> Enum.sort()
+
+    unique =
+      Repo.query!("PRAGMA index_list(#{q})").rows
+      # [seq, name, unique, origin, partial]: the constraints' own indexes (origin u / pk)
+      |> Enum.filter(fn [_seq, _name, _unique, origin, _partial] -> origin != "c" end)
+      |> Enum.map(fn [_seq, index, _unique, origin, _partial] ->
+        cols =
+          Repo.query!("PRAGMA index_info(#{ident(index)})").rows
+          |> Enum.sort()
+          |> Enum.map(fn [_seqno, _cid, col] -> col end)
+
+        {origin, cols}
+      end)
+      |> Enum.sort()
+
+    %{columns: columns, foreign_keys: foreign_keys, unique: unique}
+  end
+
+  defp ident(name), do: "\"" <> String.replace(name, "\"", "\"\"") <> "\""
 
   @doc "A consistent copy of the repo's database (`VACUUM INTO`), WAL included."
   def vacuum_into(dest) do
