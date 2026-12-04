@@ -562,7 +562,7 @@ mix hex.audit
 - [ ] 41-18 ドキュメント: 仕様書 12.9 節の【計画中・未実装】を外し、12.4 節・12.8 節（F-1501 / F-1504 の記述）を合わせて直す。README の「管理画面からのアップデート」（設定・RC 版・安定版に戻す・戻したときに失うデータ）と `./app.sh update` の説明。リリース手順（RC 版のタグの付け方）。`docs/FAQ.md` は全体管理の操作のため原則不要
 - [ ] 41-19 **ビルドゲート**（`mix precommit` と `mix test` の全件）
 
-## Phase 40 — アップデートできる元のバージョンの下限 【実装済み（v0.2.22 で出す予定）】
+## Phase 40 — アップデートできる元のバージョンの下限 【完了（v0.2.22）】
 
 仕様書 12.10 節（F-1519〜F-1525）に対応。間のバージョンを飛ばしたアップデート（例: v0.2.1 → v0.2.10）を原則として認め、飛ばすと壊れるリリースでだけ「直接アップデートできる元のバージョンの下限」（`min_upgrade_from`）を設けて、中継のバージョンを案内する。RC 版（Phase 41）とは関係なく役立つため、先に入れる。
 
@@ -589,7 +589,7 @@ mix hex.audit
 - [x] 40-10 CI に「アップデートの通しのテスト」（`test/ask_drive/upgrade_path_test.exs`。CI の `mix test` で動く。固定のファイルは `MIX_ENV=test mix ask_drive.upgrade_fixture vX.Y.Z` で作り、最初は v0.2.21 の分）: 前の安定版と下限のバージョンで作った DB（テスト用の固定のファイル）に現在のマイグレーションを当て、起動とスキーマの比較（空の DB に当てた結果と同じか）が通るかを確かめる。リリースの手順に「前の安定版の DB を固定のファイルに足す」を加える（AGENTS.md）
 - [x] 40-11 テスト（`test/ask_drive/updates/plan_test.exs`・`route_test.exs`・`release_json_test.exs`、`admin_update_test.exs`）: 下限の比較（下限ちょうど・下回る・`null`・`release.json` なし）、道筋の計算（1 段・複数段・RC 版の扱い）、取得の失敗、LiveView の表示とボタンの行き先、夜間の自動アップデートが 1 段だけ進むこと
 - [x] 40-12 ドキュメント: 仕様書 12.10 節の【計画中・未実装】を外し、12.4 節・12.8 節を合わせて直す。README の「管理画面からのアップデート」と `./app.sh update`（直接上げられないときの表示と中継のバージョン）、リリース手順（`release-requirements.json` の更新、固定の DB の追加）は README にリリースの節がないため AGENTS.md に書いた。`docs/FAQ.md` は全体管理の操作のため変更なし
-- [ ] 40-13 **ビルドゲート**（`mix precommit` と `mix test` の全件）。導入するリリースの `min_upgrade_from` は `null`（F-1525）
+- [x] 40-13 **ビルドゲート**（`mix precommit` と `mix test` の全件）。導入するリリースの `min_upgrade_from` は `null`（F-1525）
 
 ## Phase 39 — チャット画面のモバイル対応（iPhone / iPad） 【完了（v0.2.20）】
 
