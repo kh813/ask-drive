@@ -4,7 +4,7 @@ This document outlines planned improvements, future concepts, and the technical 
 
 ---
 
-## Current Version: `0.2.20` (MVP: Minimum Viable Product)
+## Current Version: `0.2.21` (MVP: Minimum Viable Product)
 - **License**: Changed to [Apache License 2.0](LICENSE) (from MIT) with [NOTICE](NOTICE) file.
 - **Prototype (v0.1.x) to MVP (v0.2.0)**: The core feature set has matured from the initial prototype phase into an operational Minimum Viable Product for enterprise internal deployments.
 - **Multi-lingual Support (i18n)**: English (default) & Japanese (`en` / `ja`) with browser `Accept-Language` auto-detection and UI switcher. The admin screens (desk and platform) are fully available in English (v0.1.41, Gettext with English source strings); text recorded by background work (batch, health check, certificate renewal, updater) stays Japanese.
@@ -46,6 +46,7 @@ This document outlines planned improvements, future concepts, and the technical 
 - **macOS の常駐サービスを LaunchDaemon に移行**（v0.2.18）: macOS 15 以降の「ローカルネットワーク」制限で同一 LAN の端末から接続できない問題を解消するため、`/Library/LaunchDaemons/com.askdrive.server.plist` に登録（実行はインストールしたユーザーの権限）。`/etc/sudoers.d/askdrive` で開始・停止・再起動だけをパスワードなしで許可し、`deploy.sh` からの再起動や旧 LaunchAgent からの移行に対応
 - **「対象外にする」メニューが自動更新で閉じる問題の修正**（v0.2.19）: 管理画面の 5 秒ごとの自動更新でも、文書一覧の「対象外にする」メニューやアプリ切り替えなどの開閉式の欄が閉じず、選ぶか閉じるまで開いたままに
 - **チャット画面のスマートフォン・タブレット対応**（v0.2.20）: iPhone / iPad の Safari、Android の Chrome でチャットを使えるように。画面の高さを実際に見えている高さに合わせて質問欄が画面外に押し出されないようにし、タッチ端末では改行キーで改行・ボタンで送信、入力時の自動ズームの防止、ノッチ・ホームバーの余白、狭い画面と横向きでのヘッダー・案内の調整。管理画面は PC 前提のまま遮断せず、スマートフォンでは「PC での利用を想定」と表示
+- **スマートフォンのチャットの見やすさの改善**（v0.2.21）: iPhone SE 3 での確認を受けて、質問欄を全幅にして送信ボタンを次の行に、固定するのはヘッダーと質問欄だけにして状況の行（「履歴」「会話をリセット」）と AI の注意書きは会話と一緒にスクロール、回答が届いたら回答の先頭まで自動でスクロール。PC は従来どおり
 - **管理画面の保存と有効化の分離**（v0.1.39〜）: 「保存」は値の保存だけ、機能ごとの有効・無効はスイッチですぐに反映
 
 ---
