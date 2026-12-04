@@ -64,6 +64,10 @@ This document outlines planned improvements, future concepts, and the technical 
   - Direct 👍 / 👎 answer rating in chat UI, automatically feeding low-rated answers to administrators for Tier 1 FAQ curation.
 
 ### 3. Advanced Networking & Architecture
+- **アップデートできる元のバージョンの下限**（RC 版より先に入れる）:
+  - マイグレーションは未適用のものが順にすべて当たるため、間のバージョンを飛ばしたアップデート（例: v0.2.1 → v0.2.10）を原則として認める。飛ばすと壊れるリリース（アプリのコードに頼るデータの移行、一度きりの移行処理の削除、アップデートの仕組みや必要な Elixir / Erlang のバージョンの変更）でだけ、リリースに添付する `release.json` に `min_upgrade_from` を書き、それより古いバージョンには中継のバージョンを案内する（夜間の自動アップデートは 1 晩に 1 段）。仕様は [ask-drive-spec.md](ask-drive-spec.md) の 12.10 節（F-1519〜F-1525）、計画は [ask-drive-todo.md](ask-drive-todo.md) の Phase 40。
+- **テスト版（RC）と安定版の切り替え**:
+  - 新しいバージョンをまず開発環境に RC 版（`vX.Y.Z-rc.N`、GitHub の Pre-release）として入れて確かめ、問題がなければ安定版として出す。全体管理の「AskDrive のアップデート」に設定「RC 版のアップデートを受け取る」（既定オフ）を置き、オンのときだけ RC 版を候補にして手動で上げられる（安定版から RC 版へは自動で上げない）。RC 版からは、より新しい安定版へ手動でも夜間の自動アップデートでも移れる（設定に関係なく、より新しい RC 版より優先）。安定版から RC 版に上げる直前に DB を丸ごとコピーし、より古い安定版に戻すとき、またはより新しい安定版に進むときに DB の不整合（マイグレーションの指紋・スキーマ）が見つかったときは、そのコピーに差し替える。差し替えで元に戻る証明書の失効と利用者の無効化は自動でかけ直し、証明書の発行・Drive の再認証・設定の変更は「やり直しが必要な変更」として一覧に出す。仕様は [ask-drive-spec.md](ask-drive-spec.md) の 12.9 節（F-1508〜F-1518）、計画は [ask-drive-todo.md](ask-drive-todo.md) の Phase 41（Phase 40 の後に入れる）。
 - **アップデート通知の Slack・Microsoft Teams 対応**:
   - 現在は Google Chat の Webhook に対応。Google Drive を使う組織でもチャットは Slack や Teams という場合を想定し、通知先を選べるようにする（いずれも Incoming Webhook に JSON を POST する方式）。
 - **コードだけの更新の再起動なし適用（ホットパッチ）**:
