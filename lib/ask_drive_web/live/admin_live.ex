@@ -1010,12 +1010,21 @@ defmodule AskDriveWeb.AdminLive do
   def handle_event("start_update", params, %{assigns: %{scope: :platform}} = socket) do
     user = socket.assigns.current_user
     wait = if params["wait"] == "batch_end", do: :batch_end, else: :boundary
-    available = AskDrive.Updates.available_version(socket.assigns.setting)
+    setting = socket.assigns.setting
+    # the latest, or the stepping stone on the way to it (spec F-1521); nil when already on
+    # the latest, not checked yet or blocked (the button is disabled too)
+    next = AskDrive.Updates.next_version(setting)
 
-    # already on the latest version: nothing to update to (the button is disabled too)
     result =
-      if available,
-        do: AskDrive.Updates.start(by: (user && user.email) || "管理者", wait: wait, to: available),
+      if next,
+        do:
+          AskDrive.Updates.start(
+            by: (user && user.email) || "管理者",
+            wait: wait,
+            to: next,
+            final: setting.update_latest_version,
+            route: AskDrive.Updates.route(setting)
+          ),
         else: {:error, :up_to_date}
 
     case result do
@@ -1032,8 +1041,15 @@ defmodule AskDriveWeb.AdminLive do
         {:noreply, put_flash(socket, :error, gettext("An update is already in progress."))}
 
       {:error, :up_to_date} ->
-        {:noreply,
-         put_flash(socket, :info, gettext("Running the latest version. No update available."))}
+        message =
+          if AskDrive.Updates.available_version(setting),
+            do:
+              gettext(
+                "Can't update now: check for the latest version again and see the message under it."
+              ),
+            else: gettext("Running the latest version. No update available.")
+
+        {:noreply, put_flash(socket, :info, message)}
     end
   end
 

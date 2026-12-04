@@ -138,7 +138,8 @@ defmodule AskDrive.Apps.Repos do
 
   # The migration modules, loaded once. Handing Ecto the path instead would recompile every
   # migration file for every app database ("redefining module ..." warnings at each boot).
-  defp migrations do
+  @doc false
+  def migrations do
     case :persistent_term.get({__MODULE__, :migrations}, nil) do
       nil ->
         list =

@@ -52,6 +52,11 @@ jobs:
           mix deps.get
           MIX_ENV=prod mix compile
 
+      # spec F-1519: the lowest version this release can be updated from straight, and the
+      # Elixir / Erlang it needs; read by the running version before it updates (F-1520)
+      - name: Write release.json
+        run: MIX_ENV=prod mix ask_drive.release_json --out release.json
+
       - name: Prepare Release Archive
         run: |
           VERSION="${{ steps.vars.outputs.VERSION }}"
@@ -96,6 +101,7 @@ jobs:
           # dropped (scripts/deploy.sh); otherwise they stay behind and still get compiled
           unzip -Z1 "${ARCHIVE_NAME}" | grep -v '/$' | LC_ALL=C sort > RELEASE_MANIFEST
           zip "${ARCHIVE_NAME}" RELEASE_MANIFEST
+          unzip -Z1 "${ARCHIVE_NAME}" | grep -qx "release.json"
 
           echo "ARCHIVE_NAME=${ARCHIVE_NAME}" >> $GITHUB_ENV
 
@@ -106,5 +112,7 @@ jobs:
           name: AskDrive v${{ steps.vars.outputs.VERSION }}
           draft: false
           prerelease: false
-          files: ${{ env.ARCHIVE_NAME }}
+          files: |
+            ${{ env.ARCHIVE_NAME }}
+            release.json
           generate_release_notes: true

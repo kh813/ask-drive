@@ -58,3 +58,8 @@ npm-debug.log
 # written next to the database at runtime (first-access setup code, whether Ollama is needed)
 /setup_code
 /ollama_needed
+
+# written by mix ask_drive.release_json for a release (spec F-1519)
+/release.json
+# the databases of earlier releases that the upgrade test migrates (spec 12.10)
+!test/fixtures/upgrade/*.db

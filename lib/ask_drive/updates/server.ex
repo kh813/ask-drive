@@ -2,7 +2,8 @@ defmodule AskDrive.Updates.Server do
   @moduledoc """
   Runs an update (spec 12.8, F-1502–F-1505) through its phases:
 
-    * `:building` — `./app.sh update --yes --build-only` runs as a port, at low priority, while
+    * `:building` — `./app.sh update --yes --build-only --ver vX.Y.Z` runs as a port (always
+      naming the version, also in a Git checkout: a stepping stone has to be picked, spec 12.10), at low priority, while
       the server and the batch carry on; its output is kept and broadcast on `"updates"`.
       A failed build changes nothing in the running server (`:failed`).
     * `:waiting_batch` — built. Without a service manager to restart the server, it stops
@@ -65,6 +66,8 @@ defmodule AskDrive.Updates.Server do
       phase: :idle,
       from: Updates.current_version(),
       to: nil,
+      final: nil,
+      route: [],
       by: nil,
       wait: :boundary,
       started_at: nil,
@@ -86,6 +89,8 @@ defmodule AskDrive.Updates.Server do
       idle()
       | phase: :building,
         to: opts[:to],
+        final: opts[:final],
+        route: opts[:route] || [],
         by: opts[:by] || "管理者",
         wait: if(opts[:wait] == :batch_end, do: :batch_end, else: :boundary),
         started_at: DateTime.utc_now() |> DateTime.truncate(:second),
@@ -93,7 +98,7 @@ defmodule AskDrive.Updates.Server do
     }
 
     Logger.info("Updates: started by #{state.by} (v#{state.from} → v#{state.to || "?"})")
-    state = %{state | port: open_build()}
+    state = %{state | port: open_build(state.to)}
     # whoever looks after the server learns of it, even at night (F-1507)
     GoogleChat.send_async(start_notice(state))
 
@@ -176,12 +181,21 @@ defmodule AskDrive.Updates.Server do
         Process.send_after(self(), {:resume, marker}, resume_delay())
         # once the server is fully up and answering (F-1507)
         Process.send_after(self(), {:notify_boot, marker}, notify_delay())
+        # on a stepping stone the next step shows at once (F-1522), not after tonight's check
+        if Application.get_env(:ask_drive, :update_recheck_after_boot, true),
+          do: Process.send_after(self(), :recheck, notify_delay())
+
         {:noreply, %{state | message: result}}
     end
   end
 
   def handle_info({:notify_boot, marker}, state) do
     GoogleChat.send_async(boot_notice(marker, Updates.current_version(), healthy?()))
+    {:noreply, state}
+  end
+
+  def handle_info(:recheck, state) do
+    Task.start(fn -> Updates.check() end)
     {:noreply, state}
   end
 
@@ -244,6 +258,8 @@ defmodule AskDrive.Updates.Server do
     write_marker(%{
       "from" => state.from,
       "to" => state.to,
+      "final" => state.final,
+      "route" => state.route,
       "by" => state.by,
       "started_at" => state.started_at && DateTime.to_iso8601(state.started_at),
       "resume" => encode_resume(state.resume)
@@ -267,12 +283,22 @@ defmodule AskDrive.Updates.Server do
   def start_notice(state) do
     """
     🔄 *AskDrive のアップデートを開始します*
-    v#{state.from} → #{if state.to, do: "v#{state.to}", else: "最新版"}（#{state.by}）
+    v#{state.from} → #{if state.to, do: "v#{state.to}", else: "最新版"}（#{state.by}）#{stepping_stone_note(state.to, state.final, state.route)}
     サーバー: #{GoogleChat.host()}
     ビルドが終わると 30 秒ほど再起動します。完了の通知が届かない場合は、サーバーのログ（log/update.log、log/ask_drive_stderr.log）を確認してください。
     """
     |> String.trim()
   end
+
+  # F-1521, F-1524: a stepping stone, and how many steps are left after it
+  defp stepping_stone_note(to, final, route)
+       when is_binary(to) and is_binary(final) and to != final do
+    left = max(length(route || []) - 1, 1)
+
+    "\n中継のバージョンへのアップデートです（最新の v#{final} まで、このあと #{left} 段。夜間の自動アップデートでは次の晩に次の段へ進みます）"
+  end
+
+  defp stepping_stone_note(_to, _final, _route), do: ""
 
   @doc false
   def build_failed_notice(state, code) do
@@ -295,7 +321,7 @@ defmodule AskDrive.Updates.Server do
       switched? and healthy? ->
         """
         ✅ *AskDrive のアップデートが完了しました*
-        v#{from} → v#{running} で起動し、正常に稼働しています（#{by}）。
+        v#{from} → v#{running} で起動し、正常に稼働しています（#{by}）。#{stepping_stone_note(running, marker["final"], marker["route"])}
         サーバー: #{GoogleChat.host()}
         """
 
@@ -444,7 +470,7 @@ defmodule AskDrive.Updates.Server do
 
   # --- The build -----------------------------------------------------------------------------
 
-  defp open_build do
+  defp open_build(to) do
     {exe, args} =
       case Application.get_env(:ask_drive, :update_build_command) do
         {exe, args} ->
@@ -453,10 +479,11 @@ defmodule AskDrive.Updates.Server do
         nil ->
           app_sh = Path.join(root(), "app.sh")
           bash = System.find_executable("bash")
+          update = [app_sh | build_args(to)]
           # low priority: the batch and the chat keep the CPU
           case System.find_executable("nice") do
-            nil -> {bash, [app_sh, "update", "--yes", "--build-only"]}
-            nice -> {nice, ["-n", "10", bash, app_sh, "update", "--yes", "--build-only"]}
+            nil -> {bash, update}
+            nice -> {nice, ["-n", "10", bash | update]}
           end
       end
 
@@ -470,6 +497,12 @@ defmodule AskDrive.Updates.Server do
       env: Enum.map(@unset_env, &{String.to_charlist(&1), false})
     ])
   end
+
+  @doc false
+  # the tag, also in a Git checkout: `git pull` would take the branch's head, not the version
+  # checked (or the stepping stone), and fails once a tag is checked out (spec 12.10)
+  def build_args(nil), do: ["update", "--yes", "--build-only"]
+  def build_args(to), do: ["update", "--yes", "--build-only", "--ver", "v#{to}"]
 
   defp kill_build(nil), do: :ok
 

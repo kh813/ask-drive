@@ -534,6 +534,29 @@ cmd_deploy() {
   fi
 }
 
+# 直接アップデートできる元のバージョンの下限（仕様 12.10、F-1520・F-1522・F-1523）。
+# ZIP を取る・タグを checkout する前に、稼働中のバージョンのコードで行き先の release.json を確かめる。
+# 直接上げられなければ、中継のバージョンの道筋と ./app.sh update --ver vX.Y.Z を表示して止まる。
+# release.json を読めないとき（通信の失敗など）もアップデートしない。
+latest_release_version() {
+  curl -sL "https://api.github.com/repos/kh813/ask-drive/releases/latest" | grep '"tag_name":' | sed -E 's/.*"tag_name": *"v?([^"]+)".*/\1/' || echo ""
+}
+
+upgrade_check() {
+  local ver="$1"
+  if ! command -v mix >/dev/null 2>&1; then
+    echo -e "${YELLOW}mix が見つからないため、直接アップデートできるかの確認を省きます。${NC}"
+    return 0
+  fi
+  echo -e "${YELLOW}==> v${ver#v} へ直接アップデートできるかを確認中...${NC}"
+  local status=0
+  MIX_ENV="${MIX_ENV:-prod}" mix ask_drive.upgrade_check "${ver}" || status=$?
+  if [[ ${status} -ne 0 ]]; then
+    echo -e "${RED}アップデートを中止しました（稼働中のバージョンはそのままです）。${NC}"
+    exit 1
+  fi
+}
+
 cmd_update() {
   local auto_yes="false"
   local target_ver=""
@@ -572,7 +595,7 @@ cmd_update() {
     local download_ver="${target_ver}"
     if [[ -z "${download_ver}" ]]; then
       # 最新リリースタグの取得 (macOS BSD sed および Linux GNU sed 互換)
-      download_ver="$(curl -sL "https://api.github.com/repos/kh813/ask-drive/releases/latest" | grep '"tag_name":' | sed -E 's/.*"tag_name": *"v?([^"]+)".*/\1/' || echo "")"
+      download_ver="$(latest_release_version)"
     fi
 
     # 先頭の v / V を除去して正規化
@@ -585,6 +608,7 @@ cmd_update() {
     fi
 
     echo "対象バージョン: v${download_ver}"
+    upgrade_check "${download_ver}"
     if [[ "${auto_yes}" != "true" ]]; then
       read -rp "バージョン v${download_ver} をダウンロードしてアップデートを実行しますか？ (y/N): " answer
       if [[ "${answer}" != "y" && "${answer}" != "Y" ]]; then
@@ -604,8 +628,21 @@ cmd_update() {
     chmod +x "${SCRIPT_DIR}/app.sh" "${SCRIPT_DIR}/scripts"/*.sh 2>/dev/null || true
   else
     # Git 環境でのアップデート
+    # タグを checkout したあと（管理画面からのアップデートは常にタグを指定する）はブランチから
+    # 外れていて git pull できないため、--ver がなければ最新のリリースのタグに切り替える
+    if [[ -z "${target_ver}" ]] && ! git symbolic-ref -q HEAD >/dev/null 2>&1; then
+      target_ver="$(latest_release_version)"
+      if [[ -z "${target_ver}" ]]; then
+        echo -e "${RED}最新バージョン情報を取得できませんでした。ネットワーク接続または '--ver <version>' で明示してください。${NC}"
+        exit 1
+      fi
+      target_ver="v${target_ver#v}"
+      echo "ブランチから外れているため（タグを checkout 済み）、最新のリリース ${target_ver} に切り替えます。"
+    fi
+
     if [[ -n "${target_ver}" ]]; then
       echo "指定バージョン: ${target_ver}"
+      upgrade_check "${target_ver}"
       if [[ "${auto_yes}" != "true" ]]; then
         read -rp "バージョン ${target_ver} に切り替えてアップデート/ロールバックを実行しますか？ (y/N): " answer
         if [[ "${answer}" != "y" && "${answer}" != "Y" ]]; then

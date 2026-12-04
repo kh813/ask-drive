@@ -9,6 +9,7 @@ This is a web application written using the Phoenix web framework.
   - `README.md`: update the parts that operators and administrators read (setup, operation, settings)
   - `docs/FAQ.md`: update it when the change affects what desk administrators see or do
   - Remove or correct descriptions that the change makes outdated, rather than leaving them alongside the new ones
+- **Before each stable release, add the previous stable version's database for the upgrade test** (spec 12.10): `MIX_ENV=test mix ask_drive.upgrade_fixture vPREVIOUS` writes `test/fixtures/upgrade/vPREVIOUS.db`; commit it with the release. Keep the file of the `min_upgrade_from` version; older ones can be removed
 - **Never release (push a `vX.Y.Z` tag) unless every test passes**:
   - Run the full `mix test` (and `mix precommit`) on the release commit first; any failure blocks the release, even one that looks unrelated or was already failing before the change
   - Fix the failing test (or the code) first, and release only once the whole suite is green; if it can't be fixed right away, report it and wait instead of releasing
@@ -21,7 +22,7 @@ This is a web application written using the Phoenix web framework.
   - Write data migrations in SQL: schemaless queries (`from(s in "settings", ...)`) and `execute`. Don't call application modules (schemas, contexts, `AskDrive.*` helpers) from a migration, since a skipped-version upgrade runs it with much newer code. If a module is truly needed, copy the code it needs into the migration so it stays fixed
   - Prefer additive changes (new tables and columns). Avoid renaming or dropping columns in a release candidate
 - **One-time upgrade steps outside the database** (in `app.sh`, `scripts/deploy.sh`, etc., such as moving the launchd service or reading an old `.env.prod` key) must be safe to run any number of times, and must not be removed until the minimum upgrade-from version has been raised past the release that introduced them
-- **Minimum upgrade-from version** (spec 12.10): when a change makes it unsafe to upgrade directly from older versions (a data migration that depends on application code, removing a one-time upgrade step, changing how updates are fetched or installed, or raising the required Elixir / Erlang version), raise `min_upgrade_from` in `release-requirements.json` in the same change and explain why in the release notes. Until that file exists (ToDo Phase 40), call out such a change to the user instead of releasing it silently
+- **Minimum upgrade-from version** (spec 12.10): when a change makes it unsafe to upgrade directly from older versions (a data migration that depends on application code, removing a one-time upgrade step, changing how updates are fetched or installed, or raising the required Elixir / Erlang version), raise `min_upgrade_from` in `release-requirements.json` in the same change and explain why in the release notes. Raise `min_otp` there too when the code needs a newer Erlang/OTP (the Elixir requirement is read from `mix.exs`)
 
 ### Phoenix v1.8 guidelines
 

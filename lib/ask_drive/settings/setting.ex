@@ -67,6 +67,11 @@ defmodule AskDrive.Settings.Setting do
     field :update_checked_at, :utc_datetime
     field :update_latest_version, :string
     field :update_last_result, :string
+    # what the last check found to update to now (the latest or a stepping stone, F-1521),
+    # the route to the latest ("0.2.8,0.2.10") and why no update can start (F-1520, F-1523)
+    field :update_next_version, :string
+    field :update_route, :string
+    field :update_blocked, :string
     # Google Chat incoming webhook for update notices (F-1507); a secret (key and token)
     field :google_chat_webhook_url, Binary
     field :maintenance_message, :string

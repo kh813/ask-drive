@@ -31,7 +31,9 @@ config :ask_drive,
   caffeinate: false,
   update_state_dir: Path.join(System.tmp_dir!(), "askdrive_test_update"),
   # the notice after a restart waits for the server to be up: not within a test
-  update_notify_ms: 600_000
+  update_notify_ms: 600_000,
+  # nor a check of GitHub after a test's "restart"
+  update_recheck_after_boot: false
 
 # Don't try to pull Ollama models from a test run.
 config :ask_drive, auto_pull_models: false

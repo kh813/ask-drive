@@ -38,7 +38,11 @@ defmodule AskDriveWeb.AdminUpdateTest do
     {:ok, _} =
       AskDrive.Settings.update_setting(AskDrive.Settings.platform_setting!(), %{})
 
-    AskDrive.Updates.save_platform(%{update_latest_version: "99.0.0"})
+    AskDrive.Updates.save_platform(%{
+      update_latest_version: "99.0.0",
+      update_next_version: "99.0.0",
+      update_route: "99.0.0"
+    })
 
     {:ok, view, _html} = live(conn, "/admin?tab=update")
     assert has_element?(view, "#update-panel")
@@ -75,10 +79,57 @@ defmodule AskDriveWeb.AdminUpdateTest do
     assert AskDrive.Updates.status().phase == :idle
     refute_received :restarted
 
+    # found by an older version's check (no route kept): check again first
     AskDrive.Updates.save_platform(%{update_latest_version: "99.0.0"})
+    {:ok, view, _html} = live(conn, "/admin?tab=update")
+    assert has_element?(view, "#start-update-btn[disabled]")
+    assert has_element?(view, "#start-update-hint", "今すぐ確認")
+
+    AskDrive.Updates.save_platform(%{update_next_version: "99.0.0", update_route: "99.0.0"})
     {:ok, view, _html} = live(conn, "/admin?tab=update")
     refute has_element?(view, "#start-update-btn[disabled]")
     refute has_element?(view, "#start-update-hint")
+    refute has_element?(view, "#update-route")
+  end
+
+  test "past a lower bound: the route, and the button updates to the stepping stone (F-1522)",
+       %{conn: conn} do
+    AskDrive.Updates.save_platform(%{
+      update_latest_version: "99.0.0",
+      update_next_version: "98.0.0",
+      update_route: "98.0.0,99.0.0",
+      update_blocked: nil
+    })
+
+    {:ok, view, _html} = live(conn, "/admin?tab=update")
+    assert has_element?(view, "#update-route", "v98.0.0")
+    assert has_element?(view, "#update-route-steps", "v#{AskDrive.version()} → v98.0.0 → v99.0.0")
+    assert has_element?(view, "#start-update-btn", "v98.0.0")
+    refute has_element?(view, "#start-update-btn[disabled]")
+
+    view |> form("#start-update-form", %{"wait" => "boundary"}) |> render_submit()
+    assert_receive :restarted, 5_000
+    status = AskDrive.Updates.status()
+    assert status.to == "98.0.0"
+  end
+
+  test "blocked (no route, unreadable release.json, old Elixir / Erlang): the reason, no button",
+       %{conn: conn} do
+    AskDrive.Updates.save_platform(%{
+      update_latest_version: "99.0.0",
+      update_next_version: "99.0.0",
+      update_route: "99.0.0",
+      update_blocked: "v99.0.0 needs Erlang/OTP 999 or later"
+    })
+
+    {:ok, view, _html} = live(conn, "/admin?tab=update")
+    assert has_element?(view, "#update-blocked", "OTP 999")
+    assert has_element?(view, "#start-update-btn[disabled]")
+    refute has_element?(view, "#start-update-hint")
+
+    view |> form("#start-update-form", %{"wait" => "boundary"}) |> render_submit()
+    assert AskDrive.Updates.status().phase == :idle
+    refute_received :restarted
   end
 
   test "Google Chat notices: save the webhook, send a test, delete it (F-1507)", %{conn: conn} do

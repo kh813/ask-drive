@@ -17,6 +17,10 @@ defmodule AskDriveWeb.UpdatePanel do
     assigns =
       assigns
       |> assign(:available, AskDrive.Updates.available_version(assigns.setting))
+      # what an update goes to now: the latest or a stepping stone on the way (spec 12.10)
+      |> assign(:next, AskDrive.Updates.next_version(assigns.setting))
+      |> assign(:route, AskDrive.Updates.route(assigns.setting))
+      |> assign(:blocked, AskDrive.Updates.blocked(assigns.setting))
       |> assign(:active?, assigns.status.phase in [:building, :waiting_batch, :restarting])
 
     ~H"""
@@ -119,6 +123,41 @@ defmodule AskDriveWeb.UpdatePanel do
           <% _ -> %>
         <% end %>
 
+        <%!-- F-1522: the latest can't be reached in one step --%>
+        <div
+          :if={@next && @available && @next != @available}
+          id="update-route"
+          class="p-3 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-xs text-amber-900 dark:text-amber-200 space-y-1"
+        >
+          <p class="font-medium flex items-center gap-1.5">
+            <.icon name="hero-arrow-trending-up" class="w-4 h-4" />
+            {gettext(
+              "v%{latest} can't be updated to directly from v%{current}. Update to v%{next} first (the release notes give the reason).",
+              latest: @available,
+              current: AskDrive.version(),
+              next: @next
+            )}
+          </p>
+          <p id="update-route-steps" class="font-mono">
+            {Enum.map_join(["v" <> AskDrive.version() | Enum.map(@route, &("v" <> &1))], " → ", & &1)}
+          </p>
+          <p class="text-amber-800/80 dark:text-amber-300/80">
+            {gettext(
+              "Once on v%{next}, the next step shows here. Nightly automatic updates take one step a night.",
+              next: @next
+            )}
+          </p>
+        </div>
+
+        <p
+          :if={@blocked}
+          id="update-blocked"
+          class="p-3 rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 text-xs text-red-800 dark:text-red-200 flex items-start gap-1.5"
+        >
+          <.icon name="hero-exclamation-triangle" class="w-4 h-4 shrink-0 mt-px" />
+          <span>{@blocked}</span>
+        </p>
+
         <p
           :if={@setting.update_last_result}
           id="update-last-result"
@@ -161,19 +200,22 @@ defmodule AskDriveWeb.UpdatePanel do
             <button
               type="submit"
               id="start-update-btn"
-              disabled={!@available}
+              disabled={!@next}
               data-confirm={
                 gettext(
                   "Update AskDrive to v%{version}? Once the build is done, it restarts for about 30 seconds.",
-                  version: to_string(@available)
+                  version: to_string(@next)
                 )
               }
               class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-xs shadow-sm flex items-center gap-1.5 transition disabled:opacity-40 disabled:cursor-not-allowed disabled:hover:bg-indigo-600"
             >
-              <.icon name="hero-arrow-down-tray" class="w-4 h-4" /> {gettext("Update now")}
+              <.icon name="hero-arrow-down-tray" class="w-4 h-4" />
+              {if @next && @next != @available,
+                do: gettext("Update to v%{version}", version: @next),
+                else: gettext("Update now")}
             </button>
-            <span :if={!@available} id="start-update-hint" class="text-xs text-zinc-500">
-              {if @setting.update_latest_version,
+            <span :if={!@next && !@blocked} id="start-update-hint" class="text-xs text-zinc-500">
+              {if @setting.update_latest_version && !@available,
                 do: gettext("Running the latest version."),
                 else: gettext("Check for the latest version with “Check now” to be able to update.")}
             </span>
