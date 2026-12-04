@@ -52,6 +52,8 @@ This document outlines planned improvements, future concepts, and the technical 
 ## Future Enhancements & Roadmap Candidates (0.2.0+)
 
 ### 1. UI / UX & Internationalization (i18n)
+- **チャット画面のモバイル対応（iPhone / iPad）**:
+  - 利用者のチャット画面をスマートフォン・タブレットのブラウザで快適に使えるようにする（画面の高さ、タッチ端末での改行と送信、入力時の自動ズーム、ノッチへの対応など）。管理画面は PC 前提とし、モバイルからのアクセスは遮断しない。計画は [ask-drive-todo.md](ask-drive-todo.md) の Phase 39。
 - **Dark Mode / Theme Customization**:
   - Seamless system/light/dark theme switching and customizable branding per desk (custom logo and color accent).
 
