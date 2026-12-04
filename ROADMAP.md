@@ -4,7 +4,7 @@ This document outlines planned improvements, future concepts, and the technical 
 
 ---
 
-## Current Version: `0.2.24` (MVP: Minimum Viable Product)
+## Current Version: `0.2.25` (MVP: Minimum Viable Product)
 - **License**: Changed to [Apache License 2.0](LICENSE) (from MIT) with [NOTICE](NOTICE) file.
 - **Prototype (v0.1.x) to MVP (v0.2.0)**: The core feature set has matured from the initial prototype phase into an operational Minimum Viable Product for enterprise internal deployments.
 - **Multi-lingual Support (i18n)**: English (default) & Japanese (`en` / `ja`) with browser `Accept-Language` auto-detection and UI switcher. The admin screens (desk and platform) are fully available in English (v0.1.41, Gettext with English source strings); text recorded by background work (batch, health check, certificate renewal, updater) stays Japanese.
@@ -50,6 +50,7 @@ This document outlines planned improvements, future concepts, and the technical 
 - **アップデートできる元のバージョンの下限**（v0.2.22）: 間のバージョンを飛ばしたアップデートを原則として認め、飛ばすと壊れるリリースでだけ、リリースに添付する `release.json` に直接アップデートできる元のバージョンの下限を書く。下限より古いバージョンには中継のバージョンと道筋を案内し（管理画面・`./app.sh update`）、夜間の自動アップデートは 1 晩に 1 段ずつ進む。新しいバージョンに必要な Elixir / Erlang がサーバーにないときはアップデートを始めずに知らせる。管理画面からのアップデートは Git 環境でも常にタグを指定する。v0.2.22 自体はどのバージョンからでも直接アップデートできる
 - **RC 版と安定版の切り替え**（v0.2.23）: 新しいバージョンをまず RC 版（`vX.Y.Z-rc.N`）として出し、開発環境で試せるように。全体管理の「インストールとアップデート」に設定「RC 版のアップデートを受け取る」（既定オフ）を置き、オンのときだけ RC 版に手動で上げられる（夜間の自動アップデートは安定版から RC 版へは上げない）。RC 版にする直前に全部の DB をコピーし、「安定版に戻す」でその時点に戻せる。RC 版からより新しい安定版へは手動でも夜間でも進み、起動時に DB が安定版と合うかを確かめ、合わなければ RC 前のコピーに戻す。戻したあとは、RC 版の間の証明書の失効・利用者の無効化・管理者の権限の取り消しをかけ直し、やり直しが必要な変更を一覧に出す。すべてのアップデートの前に DB のバックアップを取る
 - **RC 版の画面の整理と、戻したあとの設定**（v0.2.24）: 「RC 版」の欄を「AskDrive のアップデート」のカードの下部に統合。「安定版に戻す」のあとは「RC 版のアップデートを受け取る」を自動でオフにする。初めての RC 版 `v0.2.24-rc.1` で、RC 版へのアップデートと「安定版に戻す」をテストサーバーで確認
+- **アップデートのカードを詰める**（v0.2.25）: 「RC 版」の見出しと説明をなくし、説明は「RC 版のアップデートを受け取る」のスイッチの説明文に。最新版で稼働しているときの「今すぐアップデート」の横の一文をなくし、ボタンの右に「バッチの実行中にビルドが終わったら…」を並べて縦の幅を減らした。RC 版 `v0.2.25-rc.1` から安定版への切り替えもテストサーバーで確認する
 - **管理画面の保存と有効化の分離**（v0.1.39〜）: 「保存」は値の保存だけ、機能ごとの有効・無効はスイッチですぐに反映
 
 ---
