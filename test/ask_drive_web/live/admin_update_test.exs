@@ -132,6 +132,89 @@ defmodule AskDriveWeb.AdminUpdateTest do
     refute_received :restarted
   end
 
+  describe "RC versions (spec 12.9)" do
+    setup do
+      dir = AskDrive.Updates.Snapshot.dir()
+      on_exit(fn -> File.rm_rf!(dir) end)
+      %{pre_rc: dir}
+    end
+
+    test "the switch asks first; with it on, the RC found can be updated to (F-1509, F-1511)",
+         %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      assert has_element?(view, "#toggle-update-rc")
+      refute has_element?(view, "#start-rc-update-btn")
+      refute has_element?(view, "#rollback-form")
+
+      view |> element("#toggle-update-rc") |> render_click()
+      assert AskDrive.Settings.platform_setting!().update_rc_enabled
+
+      AskDrive.Updates.save_platform(%{update_rc_version: "99.1.0-rc.1", update_rc_blocked: nil})
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      assert has_element?(view, "#update-rc-latest", "v99.1.0-rc.1")
+      assert has_element?(view, "#start-rc-update-btn", "v99.1.0-rc.1")
+
+      view |> form("#start-rc-update-form") |> render_submit()
+      assert_receive :restarted, 5_000
+      assert AskDrive.Updates.status().to == "99.1.0-rc.1"
+    end
+
+    test "a blocked RC can't be updated to, and the server refuses it too", %{conn: conn} do
+      AskDrive.Updates.save_platform(%{
+        update_rc_enabled: true,
+        update_rc_version: "99.1.0-rc.1",
+        update_rc_blocked: "RC v99.1.0-rc.1 can't be updated to directly"
+      })
+
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      assert has_element?(view, "#update-rc-blocked")
+      refute has_element?(view, "#start-rc-update-btn")
+
+      render_submit(view, "start_rc_update", %{"wait" => "boundary"})
+      assert AskDrive.Updates.status().phase == :idle
+    end
+
+    test "with a pre-RC copy of an older version: going back to it (F-1513)", %{
+      conn: conn,
+      pre_rc: dir
+    } do
+      File.mkdir_p!(dir)
+
+      File.write!(
+        Path.join(dir, "manifest.json"),
+        Jason.encode!(%{"version" => "0.0.1", "taken_at" => "2026-12-01T01:32:00Z"})
+      )
+
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      assert has_element?(view, "#start-rollback-btn", "v0.0.1")
+
+      view |> form("#rollback-form") |> render_submit()
+      assert_receive :restarted, 5_000
+      assert AskDrive.Updates.status().to == "0.0.1"
+    end
+
+    test "after going back: what was applied again and what to redo, until checked (F-1518)",
+         %{conn: conn} do
+      AskDrive.Updates.save_platform(%{
+        update_redo:
+          Jason.encode!(%{
+            "taken_at" => "2026-12-01T01:32:00Z",
+            "reapplied" => ["証明書「laptop A」を失効させ直しました"],
+            "redo" => ["RC 版の間に発行した証明書「laptop C」は使えなくなりました。再発行してください"],
+            "failed" => []
+          })
+      })
+
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      assert has_element?(view, "#update-redo-reapplied", "laptop A")
+      assert has_element?(view, "#update-redo-list", "laptop C")
+
+      view |> element("#ack-update-redo-btn") |> render_click()
+      refute has_element?(view, "#update-redo")
+      assert AskDrive.Settings.platform_setting!().update_redo == nil
+    end
+  end
+
   test "Google Chat notices: save the webhook, send a test, delete it (F-1507)", %{conn: conn} do
     test = self()
 

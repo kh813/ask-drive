@@ -21,6 +21,7 @@ defmodule AskDrive.Updates.Server do
   require Logger
 
   alias AskDrive.{Apps, Updates}
+  alias AskDrive.Updates.{DbGuard, Plan, Reapply, Snapshot}
   alias AskDrive.Notify.GoogleChat
   alias AskDrive.Batch.{BatchRun, Night, Scheduler}
 
@@ -175,12 +176,21 @@ defmodule AskDrive.Updates.Server do
 
       marker ->
         File.rm(marker_path())
+        # what the check of the databases did before the boot (spec 12.9)
+        guard = DbGuard.take_result(Path.dirname(marker_path()))
+        marker = Map.put(marker, "guard", guard)
         result = boot_result(marker, Updates.current_version())
         Logger.info("Updates: #{result}")
         Updates.save_platform(%{update_last_result: result})
         Process.send_after(self(), {:resume, marker}, resume_delay())
         # once the server is fully up and answering (F-1507)
         Process.send_after(self(), {:notify_boot, marker}, notify_delay())
+
+        # the databases went back to the pre-RC copy: apply the security changes made during
+        # the RC again, and list what to redo (F-1518)
+        if guard && guard["restored"],
+          do: Process.send_after(self(), {:reapply, guard}, resume_delay())
+
         # on a stepping stone the next step shows at once (F-1522), not after tonight's check
         if Application.get_env(:ask_drive, :update_recheck_after_boot, true),
           do: Process.send_after(self(), :recheck, notify_delay())
@@ -191,6 +201,15 @@ defmodule AskDrive.Updates.Server do
 
   def handle_info({:notify_boot, marker}, state) do
     GoogleChat.send_async(boot_notice(marker, Updates.current_version(), healthy?()))
+    {:noreply, state}
+  end
+
+  def handle_info({:reapply, guard}, state) do
+    Task.start(fn ->
+      report = Reapply.run(guard)
+      GoogleChat.send_async(reapply_notice(report))
+    end)
+
     {:noreply, state}
   end
 
@@ -255,14 +274,110 @@ defmodule AskDrive.Updates.Server do
   end
 
   defp restart(state) do
+    case prepare(kind(state.from, state.to), state.from, state.by) do
+      :ok ->
+        do_restart(state)
+
+      {:error, message} ->
+        abort(state, message)
+    end
+  end
+
+  @doc false
+  # what kind of update this is (spec 12.9): to an RC, back to an older stable version, or on
+  # to a newer stable version
+  def kind(_from, nil), do: :stable
+
+  def kind(from, to) do
+    cond do
+      Updates.rc?(to) -> :rc
+      Plan.compare(to, from) == :lt -> :rollback
+      true -> :stable
+    end
+  end
+
+  @doc false
+  # Just before the restart, with the batch paused: a backup of every database for any update
+  # (decided 2026-12-04, F-1512 notes), and by kind — the pre-RC copy when a stable version goes
+  # to an RC (an RC going to the next RC keeps the first one), the swap asked of the next boot
+  # when going back to an older stable version, the old copy removed when a stable version
+  # goes to the next one. `{:error, message}` stops the update.
+  def prepare(kind, from, by) do
+    if Application.get_env(:ask_drive, :update_prepare, true) do
+      with :ok <- backup(), do: prepare_kind(kind, from, by)
+    else
+      :ok
+    end
+  end
+
+  defp backup do
+    case AskDrive.Backup.backup_all() do
+      {:ok, _} -> :ok
+      {:error, reason} -> {:error, "アップデートの前の DB のバックアップに失敗しました（#{inspect(reason)}）"}
+    end
+  rescue
+    e -> {:error, "アップデートの前の DB のバックアップに失敗しました（#{Exception.message(e)}）"}
+  end
+
+  defp prepare_kind(:rc, from, _by) do
+    if Updates.rc?(from) do
+      :ok
+    else
+      with {:ok, _manifest} <- Snapshot.take(from), do: :ok
+    end
+  end
+
+  defp prepare_kind(:rollback, _from, by) do
+    if Snapshot.manifest() do
+      DbGuard.request_restore(by)
+      :ok
+    else
+      {:error, "RC 前のコピーがないため、安定版に戻せません"}
+    end
+  end
+
+  defp prepare_kind(:stable, from, _by) do
+    # from an RC the copy stays: the next boot checks the databases against it (F-1515)
+    unless Updates.rc?(from), do: Snapshot.delete()
+    :ok
+  end
+
+  # the update doesn't go ahead: the running server carries on as it was
+  defp abort(state, message) do
+    Logger.error("Updates: not restarting: #{message}")
+    File.rm_rf(Path.join(root(), "_build/prod/rel/ask_drive.next"))
+    DbGuard.cancel_restore()
+
+    if state.resume do
+      resume = encode_resume(state.resume)
+      Task.start(fn -> resume(%{"resume" => resume}) end)
+    end
+
+    GoogleChat.send_async("""
+    ⚠️ *AskDrive のアップデートを中止しました*
+    #{message}
+    v#{state.from} のまま稼働しています（#{state.by}）。
+    サーバー: #{GoogleChat.host()}
+    """)
+
+    state = log(state, "=== 中止しました: #{message} ===")
+    enter(%{state | message: message <> "。稼働中のサーバーはそのままです。"}, :failed)
+  end
+
+  defp do_restart(state) do
+    kind = kind(state.from, state.to)
+
     write_marker(%{
+      "kind" => to_string(kind),
       "from" => state.from,
       "to" => state.to,
       "final" => state.final,
       "route" => state.route,
       "by" => state.by,
       "started_at" => state.started_at && DateTime.to_iso8601(state.started_at),
-      "resume" => encode_resume(state.resume)
+      # going back to an older stable version: the batches start again on the restored
+      # databases, at night (F-1513)
+      "resume" => if(kind == :rollback, do: nil, else: encode_resume(state.resume))
     })
 
     # every open page shows "updating" until it can reconnect (F-1505)
@@ -282,12 +397,27 @@ defmodule AskDrive.Updates.Server do
   @doc false
   def start_notice(state) do
     """
-    🔄 *AskDrive のアップデートを開始します*
+    🔄 *AskDrive の#{kind_label(state.from, state.to)}を開始します*
     v#{state.from} → #{if state.to, do: "v#{state.to}", else: "最新版"}（#{state.by}）#{stepping_stone_note(state.to, state.final, state.route)}
     サーバー: #{GoogleChat.host()}
     ビルドが終わると 30 秒ほど再起動します。完了の通知が届かない場合は、サーバーのログ（log/update.log、log/ask_drive_stderr.log）を確認してください。
     """
     |> String.trim()
+  end
+
+  defp kind_label(from, to) do
+    case kind(from, to) do
+      :rc -> "RC 版へのアップデート"
+      :rollback -> "安定版への戻し"
+      :stable -> "アップデート"
+    end
+  end
+
+  # F-1517: what kind of move it was, when an RC is involved
+  defp rc_note(marker, running) do
+    if Updates.rc?(running) or Updates.rc?(marker["from"] || ""),
+      do: "\n" <> boot_result(marker, running),
+      else: ""
   end
 
   # F-1521, F-1524: a stepping stone, and how many steps are left after it
@@ -321,7 +451,7 @@ defmodule AskDrive.Updates.Server do
       switched? and healthy? ->
         """
         ✅ *AskDrive のアップデートが完了しました*
-        v#{from} → v#{running} で起動し、正常に稼働しています（#{by}）。#{stepping_stone_note(running, marker["final"], marker["route"])}
+        v#{from} → v#{running} で起動し、正常に稼働しています（#{by}）。#{stepping_stone_note(running, marker["final"], marker["route"])}#{rc_note(marker, running)}
         サーバー: #{GoogleChat.host()}
         """
 
@@ -359,12 +489,60 @@ defmodule AskDrive.Updates.Server do
     from = marker["from"]
     to = marker["to"]
     by = marker["by"] || "管理者"
+    guard = marker["guard"]
 
     cond do
-      to && running == to -> "v#{from} から v#{to} にアップデートしました（#{by}）"
-      running != from -> "v#{from} から v#{running} にアップデートしました（#{by}）"
-      true -> "アップデート後も v#{running} のままで起動しました（#{by}）。ログ（log/update.log）を確認してください"
+      running == from ->
+        "アップデート後も v#{running} のままで起動しました（#{by}）。ログ（log/update.log）を確認してください"
+
+      marker["kind"] == "rollback" ->
+        "RC 版 v#{from} から安定版 v#{running} に戻しました（#{by}）。#{db_note(guard)}"
+
+      Updates.rc?(running) ->
+        "#{if Updates.rc?(from), do: "RC 版 v#{from}", else: "v#{from}"} から RC 版 v#{running} にアップデートしました（#{by}）"
+
+      Updates.rc?(from) ->
+        "RC 版 v#{from} から安定版 v#{running} に移りました（#{by}）。#{db_note(guard)}"
+
+      to && running == to ->
+        "v#{from} から v#{to} にアップデートしました（#{by}）"
+
+      true ->
+        "v#{from} から v#{running} にアップデートしました（#{by}）"
     end
+  end
+
+  # F-1517: where the databases stand after coming back from an RC
+  defp db_note(%{"restored" => true, "taken_at" => taken_at} = guard) do
+    at =
+      case DateTime.from_iso8601(taken_at) do
+        {:ok, dt, _} -> AskDrive.Clock.format(dt, "%Y-%m-%d %H:%M")
+        _ -> taken_at
+      end
+
+    "DB は RC 版にする前（#{at}）の時点に戻りました" <>
+      if(guard["ok"] == false, do: "が、確かめ直しても一致しません（要確認）", else: "")
+  end
+
+  defp db_note(%{"ok" => false} = guard),
+    do: "DB を確かめられませんでした（要確認: #{Enum.join(guard["problems"] || [], "、")}）"
+
+  defp db_note(%{"kind" => "checked"}), do: "DB はそのまま使えることを確かめました"
+  defp db_note(_), do: "DB はそのままです"
+
+  @doc false
+  def reapply_notice(report) do
+    lines = fn list -> Enum.map_join(list, "\n", &"・#{&1}") end
+
+    """
+    🔁 *AskDrive の DB を RC 版にする前の時点に戻したあとの処理*
+    #{if report["reapplied"] == [], do: "かけ直した変更はありません。", else: "かけ直した変更:\n" <> lines.(report["reapplied"])}
+    #{if report["redo"] == [], do: "", else: "やり直しが必要な変更:\n" <> lines.(report["redo"])}
+    #{if report["failed"] == [], do: "", else: "⚠️ 失敗:\n" <> lines.(report["failed"])}
+    サーバー: #{GoogleChat.host()}
+    """
+    |> String.replace(~r/\n{2,}/, "\n")
+    |> String.trim()
   end
 
   @doc false

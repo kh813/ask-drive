@@ -35,6 +35,31 @@ jobs:
       - run: mix compile --warnings-as-errors
       - run: mix test
 
+  released-migrations:
+    name: Released migrations are unchanged (spec 12.9)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # every migration in a released tag (stable or RC) must stay as it was: an install
+      # that applied it never applies it again (AGENTS.md)
+      - name: Compare each tag's migrations with this commit
+        run: |
+          failed=0
+          git ls-tree --name-only HEAD priv/repo/migrations/ | sort > /tmp/head
+          for tag in $(git tag -l 'v*'); do
+            git ls-tree --name-only "$tag" priv/repo/migrations/ | grep -E '/[0-9]+_[^/]*\.exs$' | sort > /tmp/tag || true
+            [ -s /tmp/tag ] || continue
+            for f in $(comm -23 /tmp/tag /tmp/head); do
+              echo "::error file=$f::removed, but released in $tag"; failed=1
+            done
+            for f in $(git diff --name-only "$tag" HEAD -- $(comm -12 /tmp/tag /tmp/head)); do
+              echo "::error file=$f::changed since $tag"; failed=1
+            done
+          done
+          exit $failed
+
   compile-1-20:
     name: No compiler / type warnings on Elixir 1.20 (the servers' version)
     runs-on: ubuntu-latest

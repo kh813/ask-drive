@@ -1008,39 +1008,11 @@ defmodule AskDriveWeb.AdminLive do
   end
 
   def handle_event("start_update", params, %{assigns: %{scope: :platform}} = socket) do
-    user = socket.assigns.current_user
-    wait = if params["wait"] == "batch_end", do: :batch_end, else: :boundary
     setting = socket.assigns.setting
     # the latest, or the stepping stone on the way to it (spec F-1521); nil when already on
     # the latest, not checked yet or blocked (the button is disabled too)
-    next = AskDrive.Updates.next_version(setting)
-
-    result =
-      if next,
-        do:
-          AskDrive.Updates.start(
-            by: (user && user.email) || "管理者",
-            wait: wait,
-            to: next,
-            final: setting.update_latest_version,
-            route: AskDrive.Updates.route(setting)
-          ),
-        else: {:error, :up_to_date}
-
-    case result do
-      :ok ->
-        {:noreply,
-         socket
-         |> assign(:update_status, AskDrive.Updates.status())
-         |> put_flash(
-           :info,
-           gettext("Update started. AskDrive restarts when the build finishes.")
-         )}
-
-      {:error, :busy} ->
-        {:noreply, put_flash(socket, :error, gettext("An update is already in progress."))}
-
-      {:error, :up_to_date} ->
+    case AskDrive.Updates.next_version(setting) do
+      nil ->
         message =
           if AskDrive.Updates.available_version(setting),
             do:
@@ -1050,7 +1022,41 @@ defmodule AskDriveWeb.AdminLive do
             else: gettext("Running the latest version. No update available.")
 
         {:noreply, put_flash(socket, :info, message)}
+
+      next ->
+        start_update(socket, params,
+          to: next,
+          final: setting.update_latest_version,
+          route: AskDrive.Updates.route(setting)
+        )
     end
+  end
+
+  # RC versions (spec 12.9): to the newer RC (F-1511), back to the stable version the
+  # pre-RC copy was taken on (F-1513); checked here again, not only by the buttons shown
+  def handle_event("start_rc_update", params, %{assigns: %{scope: :platform}} = socket) do
+    case AskDrive.Updates.rc_version(socket.assigns.setting) do
+      nil ->
+        {:noreply, put_flash(socket, :error, gettext("There is no RC version to update to now."))}
+
+      rc ->
+        start_update(socket, params, to: rc, route: [rc])
+    end
+  end
+
+  def handle_event("start_rollback", params, %{assigns: %{scope: :platform}} = socket) do
+    case AskDrive.Updates.rollback_target() do
+      nil ->
+        {:noreply, put_flash(socket, :error, gettext("There is no pre-RC copy to go back to."))}
+
+      %{"version" => version} ->
+        start_update(socket, params, to: version, route: [version])
+    end
+  end
+
+  def handle_event("ack_update_redo", _params, %{assigns: %{scope: :platform}} = socket) do
+    AskDrive.Updates.save_platform(%{update_redo: nil})
+    {:noreply, assign(socket, :setting, Settings.get_setting!())}
   end
 
   def handle_event("cancel_update", _params, %{assigns: %{scope: :platform}} = socket) do
@@ -1860,9 +1866,10 @@ defmodule AskDriveWeb.AdminLive do
     "daytime_llm" => {:daytime_llm_enabled, gettext_noop("LLM generation during business hours")},
     "chat_summary" => {:chat_summary_enabled, gettext_noop("AI summary in chat")},
     "update_check" => {:update_check_enabled, gettext_noop("Nightly check for new versions")},
-    "update_auto_apply" => {:update_auto_apply, gettext_noop("Automatic updates")}
+    "update_auto_apply" => {:update_auto_apply, gettext_noop("Automatic updates")},
+    "update_rc" => {:update_rc_enabled, gettext_noop("Receiving RC versions")}
   }
-  @platform_toggles ~w(update_check update_auto_apply oauth_login ldap gateway acme)
+  @platform_toggles ~w(update_check update_auto_apply update_rc oauth_login ldap gateway acme)
 
   def handle_event("toggle_feature", %{"feature" => feature, "on" => on}, socket) do
     on? = on == "true"
@@ -2928,6 +2935,15 @@ defmodule AskDriveWeb.AdminLive do
                 class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-zinc-100 dark:bg-zinc-800 text-zinc-500"
               >
                 v{AskDrive.version()}
+              </span>
+              <%!-- spec F-1510: running an RC version --%>
+              <span
+                :if={AskDrive.Updates.rc?()}
+                id="app-version-rc"
+                title={gettext("Running an RC version. It is not meant for production use.")}
+                class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-500 text-white"
+              >
+                {gettext("RC")}
               </span>
               <% available = @scope == :platform && AskDrive.Updates.available_version(@setting) %>
               <.link
@@ -8733,6 +8749,26 @@ defmodule AskDriveWeb.AdminLive do
 
   # --- Switching a feature on or off (F-206) ---------------------------------------------
   # {:ok, socket, label} or {:error, message, label}. Turning on checks the saved values.
+
+  # starting an update from the update tab (spec 12.8–12.10)
+  defp start_update(socket, params, opts) do
+    user = socket.assigns.current_user
+    wait = if params["wait"] == "batch_end", do: :batch_end, else: :boundary
+
+    case AskDrive.Updates.start([by: (user && user.email) || "管理者", wait: wait] ++ opts) do
+      :ok ->
+        {:noreply,
+         socket
+         |> assign(:update_status, AskDrive.Updates.status())
+         |> put_flash(
+           :info,
+           gettext("Update started. AskDrive restarts when the build finishes.")
+         )}
+
+      {:error, :busy} ->
+        {:noreply, put_flash(socket, :error, gettext("An update is already in progress."))}
+    end
+  end
 
   defp set_feature(feature, on?, socket) when is_map_key(@setting_toggles, feature) do
     {field, label} = @setting_toggles[feature]

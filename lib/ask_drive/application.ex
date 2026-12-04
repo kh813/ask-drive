@@ -11,6 +11,10 @@ defmodule AskDrive.Application do
     # the configured ports, F-1013) before the endpoint starts.
     AskDrive.SSL.configure_endpoint!()
 
+    # Coming back from an RC version (spec 12.9, F-1513, F-1515): check the databases, or swap
+    # them for the pre-RC copy, before any repo opens or migrates them
+    AskDrive.Updates.DbGuard.run()
+
     children =
       [
         AskDriveWeb.Telemetry,

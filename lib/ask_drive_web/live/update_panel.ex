@@ -21,10 +21,92 @@ defmodule AskDriveWeb.UpdatePanel do
       |> assign(:next, AskDrive.Updates.next_version(assigns.setting))
       |> assign(:route, AskDrive.Updates.route(assigns.setting))
       |> assign(:blocked, AskDrive.Updates.blocked(assigns.setting))
+      # RC versions (spec 12.9)
+      |> assign(:running_rc?, AskDrive.Updates.rc?())
+      |> assign(:rc, AskDrive.Updates.rc_version(assigns.setting))
+      |> assign(:rc_blocked, AskDrive.Updates.rc_blocked(assigns.setting))
+      |> assign(:rollback, AskDrive.Updates.rollback_target())
+      |> assign(:redo, redo(assigns.setting))
       |> assign(:active?, assigns.status.phase in [:building, :waiting_batch, :restarting])
 
     ~H"""
     <div id="update-panel" class="space-y-6">
+      <%!-- F-1510: on an RC --%>
+      <div
+        :if={@running_rc?}
+        id="rc-running-note"
+        class="p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 text-sm text-amber-900 dark:text-amber-200 flex items-start gap-2"
+      >
+        <.icon name="hero-beaker" class="w-5 h-5 shrink-0" />
+        <div class="space-y-0.5">
+          <p class="font-semibold">
+            {gettext("Running an RC version. It is not meant for production use.")}
+          </p>
+          <p :if={@rollback} class="text-xs">
+            {gettext(
+              "To go back: stable v%{version}, with the databases as they were at %{time} (the copy taken before the RC).",
+              version: @rollback["version"],
+              time: format_time(@rollback["taken_at"])
+            )}
+          </p>
+          <p :if={!@rollback} class="text-xs">
+            {gettext(
+              "There is no pre-RC copy of the databases, so it can't go back to a stable version from this screen."
+            )}
+          </p>
+        </div>
+      </div>
+
+      <%!-- F-1518: after going back to the pre-RC copy --%>
+      <div
+        :if={@redo}
+        id="update-redo"
+        class="p-5 rounded-2xl bg-white dark:bg-zinc-900 border border-amber-300 dark:border-amber-800 shadow-sm space-y-3 text-xs"
+      >
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <h2 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <.icon name="hero-arrow-uturn-left" class="w-5 h-5 text-amber-600" />
+            {gettext("The databases went back to before the RC (%{time})",
+              time: format_time(@redo["taken_at"])
+            )}
+          </h2>
+          <button
+            type="button"
+            id="ack-update-redo-btn"
+            phx-click="ack_update_redo"
+            class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+          >
+            {gettext("Mark as checked")}
+          </button>
+        </div>
+        <div :if={@redo["reapplied"] != []} id="update-redo-reapplied">
+          <p class="font-medium text-zinc-700 dark:text-zinc-300">
+            {gettext("Security changes made during the RC, applied again:")}
+          </p>
+          <ul class="list-disc pl-5 text-zinc-600 dark:text-zinc-400">
+            <li :for={line <- @redo["reapplied"]}>{line}</li>
+          </ul>
+        </div>
+        <div :if={@redo["redo"] != []} id="update-redo-list">
+          <p class="font-medium text-zinc-700 dark:text-zinc-300">{gettext("To redo:")}</p>
+          <ul class="list-disc pl-5 text-zinc-600 dark:text-zinc-400">
+            <li :for={line <- @redo["redo"]}>{line}</li>
+          </ul>
+        </div>
+        <div
+          :if={@redo["failed"] != []}
+          id="update-redo-failed"
+          class="text-red-700 dark:text-red-300"
+        >
+          <p class="font-medium">{gettext("Failed:")}</p>
+          <ul class="list-disc pl-5">
+            <li :for={line <- @redo["failed"]}>{line}</li>
+          </ul>
+        </div>
+        <p :if={@redo["reapplied"] == [] and @redo["redo"] == [] and @redo["failed"] == []}>
+          {gettext("Nothing made during the RC needs to be applied again or redone.")}
+        </p>
+      </div>
       <%!-- Versions --%>
       <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm space-y-4">
         <div class="flex flex-wrap items-start justify-between gap-4">
@@ -59,6 +141,12 @@ defmodule AskDriveWeb.UpdatePanel do
               class="mt-1 font-mono text-base font-semibold text-zinc-900 dark:text-zinc-100"
             >
               v{AskDrive.version()}
+              <span
+                :if={@running_rc?}
+                class="ml-1 align-middle text-[10px] font-sans font-semibold px-1.5 py-0.5 rounded-full bg-amber-500 text-white"
+              >
+                {gettext("RC")}
+              </span>
             </dd>
           </div>
           <div class={[
@@ -295,6 +383,111 @@ defmodule AskDriveWeb.UpdatePanel do
         </script>
       </div>
 
+      <%!-- RC versions, spec 12.9 --%>
+      <div
+        id="update-rc"
+        class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm space-y-4"
+      >
+        <div>
+          <h2 class="font-bold text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+            <.icon name="hero-beaker" class="w-5 h-5 text-amber-600" /> {gettext("RC versions")}
+          </h2>
+          <p class="text-xs text-zinc-500 mt-1 leading-relaxed max-w-2xl">
+            {gettext(
+              "A new version is first released as an RC (vX.Y.Z-rc.N) to try on a development server. Updating to an RC is always by hand; nightly updates never go from a stable version to an RC. From an RC, a newer stable version is taken by hand or at night as usual."
+            )}
+          </p>
+        </div>
+        <AskDriveWeb.FeatureToggle.toggle
+          id="toggle-update-rc"
+          feature="update_rc"
+          on={@setting.update_rc_enabled == true}
+          label={gettext("Receive RC version updates")}
+          hint={
+            gettext("Only on a development server. When on, “Check now” also looks for RC versions.")
+          }
+          confirm_on={
+            gettext(
+              "RC versions are for development servers. Going back from an RC restores the databases to the copy taken before it, and what happened during the RC (index, sign-ins, questions, settings) is lost. Turn on?"
+            )
+          }
+        />
+
+        <div
+          :if={@setting.update_rc_enabled}
+          class="pt-3 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2 text-xs"
+        >
+          <p class="text-zinc-600 dark:text-zinc-400">
+            {gettext("Latest RC version")}:
+            <span
+              id="update-rc-latest"
+              class="font-mono font-semibold text-zinc-900 dark:text-zinc-100"
+            >
+              {if @setting.update_rc_version, do: "v#{@setting.update_rc_version}", else: "—"}
+            </span>
+          </p>
+          <p
+            :if={@rc_blocked}
+            id="update-rc-blocked"
+            class="p-2.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-800 dark:text-red-200"
+          >
+            {@rc_blocked}
+          </p>
+          <form :if={@rc} id="start-rc-update-form" phx-submit="start_rc_update">
+            <input type="hidden" name="wait" value="boundary" />
+            <button
+              type="submit"
+              id="start-rc-update-btn"
+              data-confirm={
+                gettext(
+                  "Update to RC v%{version}? RC versions are not for production. Just before the restart all databases are copied; going back to a stable version restores that copy and loses what happened during the RC.",
+                  version: @rc
+                )
+              }
+              class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-medium shadow-sm flex items-center gap-1.5 transition"
+            >
+              <.icon name="hero-beaker" class="w-4 h-4" /> {gettext("Update to RC v%{version}",
+                version: @rc
+              )}
+            </button>
+          </form>
+        </div>
+
+        <%!-- F-1513: back to the stable version the pre-RC copy was taken on --%>
+        <form
+          :if={@rollback && !@active?}
+          id="rollback-form"
+          phx-submit="start_rollback"
+          class="pt-3 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2 text-xs"
+        >
+          <input type="hidden" name="wait" value="boundary" />
+          <p class="text-zinc-600 dark:text-zinc-400">
+            {gettext(
+              "Go back to stable v%{version}: the databases are restored to the copy taken at %{time}, before the RC. What happened since (index updates, sign-ins, questions, settings, desks created) is lost; the index catches up with the next nightly sync.",
+              version: @rollback["version"],
+              time: format_time(@rollback["taken_at"])
+            )}
+          </p>
+          <button
+            type="submit"
+            id="start-rollback-btn"
+            data-confirm={
+              gettext(
+                "Go back to stable v%{version} and restore the databases to %{time}? What happened since is lost (the current databases are kept aside).",
+                version: @rollback["version"],
+                time: format_time(@rollback["taken_at"])
+              )
+            }
+            class="px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-medium flex items-center gap-1.5 transition"
+          >
+            <.icon name="hero-arrow-uturn-left" class="w-4 h-4" /> {gettext(
+              "Go back to stable v%{version}",
+              version: @rollback["version"]
+            )}
+          </button>
+        </form>
+      </div>
+
       <%!-- Settings --%>
       <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm space-y-4">
         <h2 class="font-bold text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -425,6 +618,27 @@ defmodule AskDriveWeb.UpdatePanel do
     </div>
     """
   end
+
+  defp redo(%{update_redo: json}) when is_binary(json) do
+    case Jason.decode(json) do
+      {:ok, %{} = report} ->
+        Map.merge(%{"reapplied" => [], "redo" => [], "failed" => []}, report)
+
+      _ ->
+        nil
+    end
+  end
+
+  defp redo(_setting), do: nil
+
+  defp format_time(iso) when is_binary(iso) do
+    case DateTime.from_iso8601(iso) do
+      {:ok, dt, _} -> AskDrive.Clock.format(dt, "%Y-%m-%d %H:%M")
+      _ -> iso
+    end
+  end
+
+  defp format_time(_), do: "—"
 
   defp phase_label(:building), do: gettext("Building")
   defp phase_label(:waiting_batch), do: gettext("Waiting to restart")

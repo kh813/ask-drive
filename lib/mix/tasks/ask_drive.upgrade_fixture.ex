@@ -18,8 +18,6 @@ defmodule Mix.Tasks.AskDrive.UpgradeFixture do
   """
   use Mix.Task
 
-  alias AskDrive.Repo
-
   @dir "test/fixtures/upgrade"
 
   @impl Mix.Task
@@ -67,40 +65,9 @@ defmodule Mix.Tasks.AskDrive.UpgradeFixture do
 
   def run(_args), do: Mix.raise("usage: MIX_ENV=test mix ask_drive.upgrade_fixture vX.Y.Z")
 
-  @doc """
-  Runs `fun` with `AskDrive.Repo` on the database file `path` (its own pool, outside the test
-  sandbox; journal in the file itself, so it is one file when closed).
-  """
-  def with_repo(path, fun) do
-    {:ok, pid} =
-      Repo.start_link(
-        name: nil,
-        database: path,
-        pool: DBConnection.ConnectionPool,
-        pool_size: 1,
-        journal_mode: :delete
-      )
+  @doc false
+  defdelegate with_repo(path, fun), to: AskDrive.Updates.TempRepo
 
-    previous = Repo.get_dynamic_repo()
-    Repo.put_dynamic_repo(pid)
-
-    try do
-      fun.()
-    after
-      Repo.put_dynamic_repo(previous)
-      Supervisor.stop(pid)
-    end
-  end
-
-  @doc "Applies the current migrations (all, or `to:` a version) to the repo of `with_repo/2`."
-  def migrate(opts \\ []) do
-    run_opts = if opts[:to], do: [to: opts[:to]], else: [all: true]
-
-    Ecto.Migrator.run(
-      Repo,
-      AskDrive.Apps.Repos.migrations(),
-      :up,
-      run_opts ++ [dynamic_repo: Repo.get_dynamic_repo(), log: false]
-    )
-  end
+  @doc false
+  defdelegate migrate(opts \\ []), to: AskDrive.Updates.TempRepo
 end

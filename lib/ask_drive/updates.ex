@@ -262,11 +262,13 @@ defmodule AskDrive.Updates do
 
   @doc """
   Checks the latest release and, when it is newer, what updating to it takes (`plan/2`), and
-  keeps what was found in the platform settings: `{:ok, latest}` (the release with `next`,
-  `route` and `blocked` added) or `{:error, message}`.
+  — with RC versions taken as candidates (spec F-1509, F-1510) — the latest RC version; keeps
+  what was found in the platform settings. `{:ok, latest}` (the release with `next`, `route`,
+  `blocked` and `rc` added) or `{:error, message}`.
   """
   def check do
     now = DateTime.utc_now() |> DateTime.truncate(:second)
+    setting = Settings.platform_setting()
 
     case fetch_latest() do
       {:ok, latest} ->
@@ -275,26 +277,40 @@ defmodule AskDrive.Updates do
             do: plan(latest),
             else: {:ok, %{next: nil, route: [], blocked: nil}}
 
+        rc = check_rc(setting, latest.version)
+
+        rc_attrs = %{
+          update_rc_version: rc && rc.version,
+          update_rc_blocked: rc && rc.blocked
+        }
+
         case found do
           {:ok, plan} ->
-            save_platform(%{
-              update_checked_at: now,
-              update_latest_version: latest.version,
-              update_next_version: plan.next,
-              update_route: Enum.join(plan.route, ","),
-              update_blocked: plan.blocked
-            })
+            save_platform(
+              Map.merge(rc_attrs, %{
+                update_checked_at: now,
+                update_latest_version: latest.version,
+                update_next_version: plan.next,
+                update_route: Enum.join(plan.route, ","),
+                update_blocked: plan.blocked
+              })
+            )
 
-            {:ok, Map.merge(latest, Map.take(plan, [:next, :route, :blocked]))}
+            {:ok,
+             latest
+             |> Map.merge(Map.take(plan, [:next, :route, :blocked]))
+             |> Map.put(:rc, rc)}
 
           {:error, message} ->
-            save_platform(%{
-              update_checked_at: now,
-              update_latest_version: latest.version,
-              update_next_version: nil,
-              update_route: nil,
-              update_blocked: message
-            })
+            save_platform(
+              Map.merge(rc_attrs, %{
+                update_checked_at: now,
+                update_latest_version: latest.version,
+                update_next_version: nil,
+                update_route: nil,
+                update_blocked: message
+              })
+            )
 
             {:error, message}
         end
@@ -302,6 +318,109 @@ defmodule AskDrive.Updates do
       {:error, message} ->
         save_platform(%{update_checked_at: now})
         {:error, message}
+    end
+  end
+
+  # the newest RC newer than both the running version and the latest stable one (an RC of a
+  # version already released is behind it), when RC versions are taken (F-1510)
+  defp check_rc(setting, latest_stable) do
+    if setting && setting.update_rc_enabled do
+      case fetch_releases() do
+        {:ok, releases} ->
+          releases
+          |> Enum.filter(
+            &(&1.prerelease and newer?(&1.version) and newer?(&1.version, latest_stable))
+          )
+          |> Enum.max_by(& &1.version, &(Plan.compare(&1, &2) != :lt), fn -> nil end)
+          |> case do
+            nil -> nil
+            rc -> Map.put(Map.take(rc, [:version, :notes, :url]), :blocked, rc_problem(rc))
+          end
+
+        {:error, message} ->
+          Logger.warning("Updates: could not look for RC versions: #{message}")
+          nil
+      end
+    end
+  end
+
+  # an RC is only gone to straight (spec 12.10): past its lower bound, update the stable first
+  defp rc_problem(rc) do
+    current = current_version()
+
+    case fetch_info(rc) do
+      {:ok, info} ->
+        if Plan.direct?(current, info),
+          do: runtime_blocked(rc.version, info),
+          else:
+            gettext(
+              "RC v%{rc} can't be updated to directly from v%{current}. Update to a newer stable version first.",
+              rc: rc.version,
+              current: current
+            )
+
+      {:error, message} ->
+        message
+    end
+  end
+
+  @doc "Whether `version` (default: the running one) is an RC version (spec 12.9)."
+  def rc?(version \\ current_version()),
+    do: match?({:ok, %{pre: [_ | _]}}, Version.parse(normalize(version)))
+
+  @doc """
+  The RC version to update to now (F-1511), or nil: RC versions not taken, none newer, or
+  blocked (`rc_blocked/1`).
+  """
+  def rc_version(setting \\ Settings.platform_setting()) do
+    v =
+      setting && setting.update_rc_enabled && is_nil(setting.update_rc_blocked) &&
+        setting.update_rc_version
+
+    if v && newer?(v), do: v
+  end
+
+  @doc "Why the newer RC version can't be updated to, or nil."
+  def rc_blocked(%{} = setting) do
+    v = setting.update_rc_enabled && setting.update_rc_version
+    if v && newer?(v), do: setting.update_rc_blocked
+  end
+
+  @doc """
+  The pre-RC copy to go back to (F-1513): its manifest when it is of an older version than the
+  running one (on an RC, or on a stable version reached from one), else nil.
+  """
+  def rollback_target do
+    case AskDrive.Updates.Snapshot.manifest() do
+      %{"version" => v} = manifest -> if Plan.compare(v, current_version()) == :lt, do: manifest
+      _ -> nil
+    end
+  end
+
+  @doc """
+  What tonight's automatic update does with what `check/0` found (spec F-1504, F-1516):
+  `:none`, `{:start, opts}` or `{:notice, found}`. A newer stable version comes first — also on
+  an RC, whatever the RC setting; an RC is only gone to from an RC (never from a stable
+  version), with RC versions taken; never back to an older stable version.
+  """
+  def nightly_action(found, setting, current \\ current_version()) do
+    rc = found[:rc]
+
+    cond do
+      not setting.update_auto_apply ->
+        :none
+
+      is_binary(found[:next]) and is_nil(found[:blocked]) ->
+        {:start, to: found.next, final: found.version, route: found[:route] || []}
+
+      is_binary(found[:blocked]) ->
+        {:notice, found}
+
+      rc?(current) and setting.update_rc_enabled and is_map(rc) and is_nil(rc.blocked) ->
+        {:start, to: rc.version, final: nil, route: [rc.version]}
+
+      true ->
+        :none
     end
   end
 
@@ -371,30 +490,20 @@ defmodule AskDrive.Updates do
 
     if nightly_check_due?(setting, now) and not busy?() do
       case check() do
-        {:ok, %{next: next} = found} when is_binary(next) or is_binary(found.blocked) ->
-          cond do
-            not setting.update_auto_apply ->
+        {:ok, found} ->
+          case nightly_action(found, setting) do
+            :none ->
               :ok
 
-            found.blocked ->
+            {:notice, found} ->
               Logger.warning("Updates: v#{found.version} found tonight but #{found.blocked}")
               GoogleChat.send_async(blocked_notice(found))
 
-            true ->
+            {:start, opts} ->
               # one step a night (F-1524): after the restart the next check is tomorrow's
-              Logger.info("Updates: v#{next} found tonight; updating by itself")
-
-              start(
-                by: "自動アップデート",
-                wait: :boundary,
-                to: next,
-                final: found.version,
-                route: found.route
-              )
+              Logger.info("Updates: v#{opts[:to]} found tonight; updating by itself")
+              start([by: "自動アップデート", wait: :boundary] ++ opts)
           end
-
-        {:ok, _} ->
-          :ok
 
         {:error, message} ->
           Logger.warning("Updates: nightly check failed: #{message}")

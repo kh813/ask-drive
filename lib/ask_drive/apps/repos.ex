@@ -35,6 +35,8 @@ defmodule AskDrive.Apps.Repos do
 
     if Application.get_env(:ask_drive, :apps_boot, true) do
       Apps.ensure_primary!()
+      # the platform database was migrated by Ecto.Migrator just before (spec F-1514)
+      record_digests()
 
       for app <- Apps.list(), not app.primary, app.db_path do
         case start_repo(app.slug, app.db_path) do
@@ -131,9 +133,25 @@ defmodule AskDrive.Apps.Repos do
 
   defp migrate(pid) do
     Ecto.Migrator.run(Repo, migrations(), :up, all: true, dynamic_repo: pid, log: false)
+    previous = Repo.put_dynamic_repo(pid)
+
+    try do
+      record_digests()
+    after
+      Repo.put_dynamic_repo(previous)
+    end
+
     :ok
   rescue
     e -> {:error, Exception.message(e)}
+  end
+
+  # the fingerprints of the migrations just applied (spec F-1514); never in the way of a boot
+  defp record_digests do
+    AskDrive.Updates.Digests.record()
+  rescue
+    e ->
+      Logger.error("Apps: could not record the migrations' fingerprints: #{Exception.message(e)}")
   end
 
   # The migration modules, loaded once. Handing Ecto the path instead would recompile every

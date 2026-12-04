@@ -72,6 +72,13 @@ defmodule AskDrive.Settings.Setting do
     field :update_next_version, :string
     field :update_route, :string
     field :update_blocked, :string
+    # test (RC) versions (spec 12.9): taking them as candidates (F-1509), the latest RC the
+    # last check found and why it can't be updated to, the changes to redo after the database
+    # went back to the pre-RC copy (F-1518, JSON)
+    field :update_rc_enabled, :boolean, default: false
+    field :update_rc_version, :string
+    field :update_rc_blocked, :string
+    field :update_redo, :string
     # Google Chat incoming webhook for update notices (F-1507); a secret (key and token)
     field :google_chat_webhook_url, Binary
     field :maintenance_message, :string
@@ -390,6 +397,7 @@ defmodule AskDrive.Settings.Setting do
         :auto_batch_enabled,
         :update_check_enabled,
         :update_auto_apply,
+        :update_rc_enabled,
         :google_chat_webhook_url,
         :maintenance_message,
         :drive_auth_mode,

@@ -45,10 +45,7 @@ defmodule AskDrive.UpgradePathTest do
   defp migrate_and_snapshot do
     UpgradeFixture.migrate()
 
-    %{rows: schema} =
-      Repo.query!(
-        "SELECT type, name, tbl_name, sql FROM sqlite_master WHERE name NOT LIKE 'sqlite_%' ORDER BY type, name"
-      )
+    schema = AskDrive.Updates.TempRepo.schema()
 
     %{rows: versions} = Repo.query!("SELECT version FROM schema_migrations ORDER BY version")
     Repo.query!("INSERT INTO settings (inserted_at, updated_at) VALUES (datetime(), datetime())")

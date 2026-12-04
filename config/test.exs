@@ -33,7 +33,11 @@ config :ask_drive,
   # the notice after a restart waits for the server to be up: not within a test
   update_notify_ms: 600_000,
   # nor a check of GitHub after a test's "restart"
-  update_recheck_after_boot: false
+  update_recheck_after_boot: false,
+  # nor a backup / pre-RC copy of the test database before a test's "restart" (spec 12.9);
+  # the copy and the swap are tested on databases of their own
+  update_prepare: false,
+  pre_rc_dir: Path.join(System.tmp_dir!(), "askdrive_test_pre_rc")
 
 # Don't try to pull Ollama models from a test run.
 config :ask_drive, auto_pull_models: false
