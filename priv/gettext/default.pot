@@ -11,27 +11,27 @@
 msgid ""
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1134
+#: lib/ask_drive_web/live/chat_live.ex:1144
 #, elixir-autogen, elixir-format
 msgid " (local LLMs may take several seconds)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:688
+#: lib/ask_drive_web/live/chat_live.ex:693
 #, elixir-autogen, elixir-format
 msgid "%{count} chunks indexed for search"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:293
+#: lib/ask_drive_web/components/layouts.ex:316
 #, elixir-autogen, elixir-format
 msgid "(%{minutes} min remaining)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1242
+#: lib/ask_drive_web/live/chat_live.ex:1255
 #, elixir-autogen, elixir-format
 msgid "(Excerpts with search terms highlighted):"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1109
+#: lib/ask_drive_web/live/chat_live.ex:1119
 #, elixir-autogen, elixir-format
 msgid "(Grounded solely on the cited excerpts below)"
 msgstr ""
@@ -41,27 +41,27 @@ msgstr ""
 msgid "1. Setup Code"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:649
+#: lib/ask_drive_web/live/chat_live.ex:652
 #, elixir-autogen, elixir-format
 msgid "A passphrase is required to use the chat for desk \"%{name}\"."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1105
+#: lib/ask_drive_web/live/chat_live.ex:1115
 #, elixir-autogen, elixir-format
 msgid "AI Summary"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:953
+#: lib/ask_drive_web/live/chat_live.ex:963
 #, elixir-autogen, elixir-format
 msgid "AI Summary & Sources"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1150
+#: lib/ask_drive_web/live/chat_live.ex:1160
 #, elixir-autogen, elixir-format
 msgid "AI summaries may contain errors. Always verify key details against the cited sources."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:884
+#: lib/ask_drive_web/live/chat_live.ex:894
 #, elixir-autogen, elixir-format
 msgid "Act as administrator"
 msgstr ""
@@ -72,17 +72,17 @@ msgstr ""
 msgid "Actions"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:171
+#: lib/ask_drive_web/components/layouts.ex:180
 #, elixir-autogen, elixir-format
 msgid "Admin login"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:283
+#: lib/ask_drive_web/components/layouts.ex:306
 #, elixir-autogen, elixir-format
 msgid "Administrator (Elevated)"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:134
+#: lib/ask_drive_web/components/layouts.ex:143
 #, elixir-autogen, elixir-format
 msgid "All desks"
 msgstr ""
@@ -92,13 +92,13 @@ msgstr ""
 msgid "An administrator needs to configure Google Secure LDAP or Google Login (OAuth) in Platform Settings."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:965
-#: lib/ask_drive_web/live/chat_live.ex:1595
+#: lib/ask_drive_web/live/chat_live.ex:975
+#: lib/ask_drive_web/live/chat_live.ex:1623
 #, elixir-autogen, elixir-format
 msgid "Answer"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:904
+#: lib/ask_drive_web/live/chat_live.ex:914
 #, elixir-autogen, elixir-format
 msgid "Ask questions about your Google Drive documents"
 msgstr ""
@@ -108,18 +108,18 @@ msgstr ""
 msgid "AskDrive Initial Setup"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:347
-#: lib/ask_drive_web/components/layouts.ex:362
+#: lib/ask_drive_web/components/layouts.ex:370
+#: lib/ask_drive_web/components/layouts.ex:385
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:700
+#: lib/ask_drive_web/live/chat_live.ex:705
 #, elixir-autogen, elixir-format
 msgid "Cannot connect to %{provider}"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:146
+#: lib/ask_drive_web/components/layouts.ex:155
 #, elixir-autogen, elixir-format
 msgid "Chat"
 msgstr ""
@@ -129,34 +129,34 @@ msgstr ""
 msgid "Complete Setup"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:877
+#: lib/ask_drive_web/live/chat_live.ex:887
 #, elixir-autogen, elixir-format
 msgid "Connect now"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1119
+#: lib/ask_drive_web/live/chat_live.ex:1129
 #, elixir-autogen, elixir-format
 msgid "Could not create summary. Please check the excerpts below."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1042
+#: lib/ask_drive_web/live/chat_live.ex:1052
 #, elixir-autogen, elixir-format
 msgid "Could not find a clear statement for this question in the current index."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:839
+#: lib/ask_drive_web/live/chat_live.ex:849
 #, elixir-autogen, elixir-format
 msgid "Database updates or maintenance are in progress. Please wait a moment."
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:146
+#: lib/ask_drive_web/components/layouts.ex:155
 #, elixir-autogen, elixir-format
 msgid "Desk list"
 msgstr ""
 
 #: lib/ask_drive_web/live/admin_live.ex:5101
-#: lib/ask_drive_web/live/chat_live.ex:1080
-#: lib/ask_drive_web/live/chat_live.ex:1259
+#: lib/ask_drive_web/live/chat_live.ex:1090
+#: lib/ask_drive_web/live/chat_live.ex:1272
 #, elixir-autogen, elixir-format
 msgid "Document"
 msgstr ""
@@ -177,8 +177,8 @@ msgstr ""
 msgid "Enter Desk Admin for \"%{name}\""
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:646
-#: lib/ask_drive_web/live/chat_live.ex:665
+#: lib/ask_drive_web/live/chat_live.ex:649
+#: lib/ask_drive_web/live/chat_live.ex:668
 #, elixir-autogen, elixir-format
 msgid "Enter passphrase"
 msgstr ""
@@ -194,32 +194,32 @@ msgstr ""
 msgid "Entering as %{email}. Identity verification required. Recorded in audit log."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1010
+#: lib/ask_drive_web/live/chat_live.ex:1020
 #, elixir-autogen, elixir-format
 msgid "Generated at: %{date}"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1133
+#: lib/ask_drive_web/live/chat_live.ex:1143
 #, elixir-autogen, elixir-format
 msgid "Generating summary…"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:692
+#: lib/ask_drive_web/live/chat_live.ex:697
 #, elixir-autogen, elixir-format
 msgid "Google Drive disconnected"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:851
+#: lib/ask_drive_web/live/chat_live.ex:861
 #, elixir-autogen, elixir-format
 msgid "Google Drive is not connected"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1032
+#: lib/ask_drive_web/live/chat_live.ex:1042
 #, elixir-autogen, elixir-format
 msgid "Google Drive synchronization or ingestion may not be finished. Please check with an administrator."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:907
+#: lib/ask_drive_web/live/chat_live.ex:917
 #, elixir-autogen, elixir-format
 msgid "Instant answers and document excerpts from your internal policies, manuals, and notes."
 msgstr ""
@@ -229,7 +229,7 @@ msgstr ""
 msgid "Internal Document Knowledge Assistant"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:248
+#: lib/ask_drive_web/components/layouts.ex:260
 #, elixir-autogen, elixir-format
 msgid "Log out"
 msgstr ""
@@ -239,7 +239,7 @@ msgstr ""
 msgid "New users are automatically registered on first login. Admin permissions can be granted in Platform Settings."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:863
+#: lib/ask_drive_web/live/chat_live.ex:873
 #, elixir-autogen, elixir-format
 msgid "No documents have been ingested yet. Please ask an administrator to connect Google Drive."
 msgstr ""
@@ -249,7 +249,7 @@ msgstr ""
 msgid "No login method configured"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1030
+#: lib/ask_drive_web/live/chat_live.ex:1040
 #, elixir-autogen, elixir-format
 msgid "No searchable documents have been ingested yet."
 msgstr ""
@@ -269,19 +269,19 @@ msgstr ""
 msgid "Only accounts from this domain will be accepted for Google Login (SSO) and Google Drive."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:998
-#: lib/ask_drive_web/live/chat_live.ex:1088
-#: lib/ask_drive_web/live/chat_live.ex:1280
+#: lib/ask_drive_web/live/chat_live.ex:1008
+#: lib/ask_drive_web/live/chat_live.ex:1098
+#: lib/ask_drive_web/live/chat_live.ex:1293
 #, elixir-autogen, elixir-format
 msgid "Open in Drive"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1279
+#: lib/ask_drive_web/live/chat_live.ex:1292
 #, elixir-autogen, elixir-format
 msgid "Open in Drive (p.%{page})"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:121
+#: lib/ask_drive_web/components/layouts.ex:130
 #, elixir-autogen, elixir-format
 msgid "Other desks"
 msgstr ""
@@ -291,8 +291,8 @@ msgstr ""
 msgid "Password (Google Workspace password)"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:216
-#: lib/ask_drive_web/components/layouts.ex:226
+#: lib/ask_drive_web/components/layouts.ex:225
+#: lib/ask_drive_web/components/layouts.ex:235
 #, elixir-autogen, elixir-format
 msgid "Platform Admin"
 msgstr ""
@@ -318,18 +318,18 @@ msgstr ""
 msgid "Please sign in with your email address and Google Workspace password."
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:201
+#: lib/ask_drive_web/components/layouts.ex:210
 #, elixir-autogen, elixir-format
 msgid "Release"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:954
-#: lib/ask_drive_web/live/chat_live.ex:1242
+#: lib/ask_drive_web/live/chat_live.ex:964
+#: lib/ask_drive_web/live/chat_live.ex:1255
 #, elixir-autogen, elixir-format
 msgid "Relevant excerpts"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:730
+#: lib/ask_drive_web/live/chat_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Reset conversation"
 msgstr ""
@@ -339,7 +339,7 @@ msgstr ""
 msgid "Return to Chat"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1356
+#: lib/ask_drive_web/live/chat_live.ex:1369
 #, elixir-autogen, elixir-format
 msgid "Searching for answers…"
 msgstr ""
@@ -349,12 +349,12 @@ msgstr ""
 msgid "Select a desk to ask questions."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1161
+#: lib/ask_drive_web/live/chat_live.ex:1171
 #, elixir-autogen, elixir-format
 msgid "Show AI thinking process (%{count} chars)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1317
+#: lib/ask_drive_web/live/chat_live.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Show full text"
 msgstr ""
@@ -380,62 +380,62 @@ msgstr ""
 msgid "Sign in with Google"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:354
+#: lib/ask_drive_web/components/layouts.ex:377
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1241
+#: lib/ask_drive_web/live/chat_live.ex:1254
 #, elixir-autogen, elixir-format
 msgid "Sources"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:835
+#: lib/ask_drive_web/live/chat_live.ex:845
 #, elixir-autogen, elixir-format
 msgid "System is currently under maintenance"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1126
+#: lib/ask_drive_web/live/chat_live.ex:1136
 #, elixir-autogen, elixir-format
 msgid "Thinking… (%{count} chars)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:859
+#: lib/ask_drive_web/live/chat_live.ex:869
 #, elixir-autogen, elixir-format
 msgid "To connect Drive, please elevate to administrator privileges first."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:855
+#: lib/ask_drive_web/live/chat_live.ex:865
 #, elixir-autogen, elixir-format
 msgid "To ingest documents and search/answer, please configure Google Drive integration in Admin."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:960
+#: lib/ask_drive_web/live/chat_live.ex:970
 #, elixir-autogen, elixir-format
 msgid "Unanswered (no documents ingested)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:961
+#: lib/ask_drive_web/live/chat_live.ex:971
 #, elixir-autogen, elixir-format
 msgid "Unanswered (will generate in nightly batch)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:675
+#: lib/ask_drive_web/live/chat_live.ex:678
 #, elixir-autogen, elixir-format
 msgid "Unlock and start chat"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:286
+#: lib/ask_drive_web/components/layouts.ex:309
 #, elixir-autogen, elixir-format
 msgid "User"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:286
+#: lib/ask_drive_web/components/layouts.ex:309
 #, elixir-autogen, elixir-format
 msgid "User (Eligible for admin)"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:339
+#: lib/ask_drive_web/components/layouts.ex:362
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr ""
@@ -451,7 +451,7 @@ msgstr ""
 msgid "Your Google Workspace Password (identity verification)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1047
+#: lib/ask_drive_web/live/chat_live.ex:1057
 #, elixir-autogen, elixir-format
 msgid "Your question has been logged. Answers will be generated during the nightly batch."
 msgstr ""
@@ -466,18 +466,18 @@ msgstr ""
 msgid "or"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:159
+#: lib/ask_drive_web/components/layouts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Desk admin"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:158
+#: lib/ask_drive_web/components/layouts.ex:167
 #, elixir-autogen, elixir-format
 msgid "Manage %{desk}"
 msgstr ""
 
-#: lib/ask_drive_web/components/layouts.ex:186
-#: lib/ask_drive_web/components/layouts.ex:192
+#: lib/ask_drive_web/components/layouts.ex:195
+#: lib/ask_drive_web/components/layouts.ex:201
 #, elixir-autogen, elixir-format
 msgid "Admin mode"
 msgstr ""
@@ -532,29 +532,30 @@ msgstr ""
 msgid "You may leave out @%{domain}: it is filled in. For another domain of your organization, type the whole address."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1147
-#: lib/ask_drive_web/live/chat_live.ex:1187
-#: lib/ask_drive_web/live/chat_live.ex:1201
+#: lib/ask_drive_web/live/chat_live.ex:1157
+#: lib/ask_drive_web/live/chat_live.ex:1197
+#: lib/ask_drive_web/live/chat_live.ex:1214
 #, elixir-autogen, elixir-format
 msgid "(Stopped)"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1426
+#: lib/ask_drive_web/live/chat_live.ex:1441
 #, elixir-autogen, elixir-format
 msgid "Stop"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1422
+#: lib/ask_drive_web/live/chat_live.ex:1436
+#: lib/ask_drive_web/live/chat_live.ex:1437
 #, elixir-autogen, elixir-format
 msgid "Stop answering"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:178
+#: lib/ask_drive_web/live/chat_live.ex:181
 #, elixir-autogen, elixir-format
 msgid "Stopped answering the question."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1115
+#: lib/ask_drive_web/live/chat_live.ex:1125
 #, elixir-autogen, elixir-format
 msgid "Summary stopped. Please check the excerpts below."
 msgstr ""
@@ -562,59 +563,59 @@ msgstr ""
 #: lib/ask_drive_web/live/admin_live.ex:4441
 #: lib/ask_drive_web/live/admin_live.ex:6405
 #: lib/ask_drive_web/live/admin_live.ex:7992
-#: lib/ask_drive_web/live/chat_live.ex:818
+#: lib/ask_drive_web/live/chat_live.ex:828
 #: lib/ask_drive_web/live/ollama_panel.ex:313
 #: lib/ask_drive_web/live/update_panel.ex:350
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1594
+#: lib/ask_drive_web/live/chat_live.ex:1622
 #, elixir-autogen, elixir-format
 msgid "Excerpts"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:935
+#: lib/ask_drive_web/live/chat_live.ex:945
 #, elixir-autogen, elixir-format
 msgid "From history"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:722
+#: lib/ask_drive_web/live/chat_live.ex:727
 #, elixir-autogen, elixir-format
 msgid "History"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:775
+#: lib/ask_drive_web/live/chat_live.ex:785
 #, elixir-autogen, elixir-format
 msgid "No questions match."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:774
+#: lib/ask_drive_web/live/chat_live.ex:784
 #, elixir-autogen, elixir-format
 msgid "No questions yet."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:748
+#: lib/ask_drive_web/live/chat_live.ex:753
 #, elixir-autogen, elixir-format
 msgid "Only you can see these. Open one to read its answer again."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:758
+#: lib/ask_drive_web/live/chat_live.ex:768
 #, elixir-autogen, elixir-format
 msgid "Search your questions"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1068
+#: lib/ask_drive_web/live/chat_live.ex:1078
 #, elixir-autogen, elixir-format
 msgid "The documents have been updated since, so the excerpts can't be shown. Sources at the time:"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1593
+#: lib/ask_drive_web/live/chat_live.ex:1621
 #, elixir-autogen, elixir-format
 msgid "Unanswered"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:745
+#: lib/ask_drive_web/live/chat_live.ex:750
 #, elixir-autogen, elixir-format
 msgid "Your earlier questions"
 msgstr ""
@@ -684,58 +685,58 @@ msgstr ""
 msgid "Use personal Gmail (@gmail.com) or allow any Google account."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:798
+#: lib/ask_drive_web/live/chat_live.ex:808
 #, elixir-autogen, elixir-format
 msgid "%{count} follow-ups"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1516
+#: lib/ask_drive_web/live/chat_live.ex:1544
 #, elixir-autogen, elixir-format
 msgid "Ask a follow-up"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1567
+#: lib/ask_drive_web/live/chat_live.ex:1595
 #, elixir-autogen, elixir-format
 msgid "Ask a follow-up about this answer"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1412
+#: lib/ask_drive_web/live/chat_live.ex:1426
 #, elixir-autogen, elixir-format
 msgid "Ask a new question about Google Drive documents..."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1506
+#: lib/ask_drive_web/live/chat_live.ex:1534
 #, elixir-autogen, elixir-format
 msgid "Ask more about this answer..."
 msgstr ""
 
 #: lib/ask_drive_web/live/admin_live.ex:4296
-#: lib/ask_drive_web/live/chat_live.ex:1524
+#: lib/ask_drive_web/live/chat_live.ex:1552
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:817
+#: lib/ask_drive_web/live/chat_live.ex:827
 #, elixir-autogen, elixir-format
 msgid "Delete this question and its follow-ups from your history?"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:928
+#: lib/ask_drive_web/live/chat_live.ex:938
 #, elixir-autogen, elixir-format
 msgid "Follow-up"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1435
+#: lib/ask_drive_web/live/chat_live.ex:1450
 #, elixir-autogen, elixir-format
 msgid "New question"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1394
+#: lib/ask_drive_web/live/chat_live.ex:1408
 #, elixir-autogen, elixir-format
 msgid "This starts a new question, unrelated to the ones above. To ask more about an answer, use \"Ask a follow-up about this answer\" under it."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1304
+#: lib/ask_drive_web/live/chat_live.ex:1317
 #, elixir-autogen, elixir-format
 msgid "Click to show or hide the whole excerpt"
 msgstr ""
@@ -5364,7 +5365,7 @@ msgstr ""
 msgid "CSV / TSV (tabular)"
 msgstr ""
 
-#: lib/ask_drive/ldap.ex:386
+#: lib/ask_drive/ldap.ex:398
 #, elixir-autogen, elixir-format
 msgid "Can't connect to %{address} (check the certificate and the service status)"
 msgstr ""
@@ -5374,13 +5375,13 @@ msgstr ""
 msgid "Can't parse as JSON: %{error}"
 msgstr ""
 
-#: lib/ask_drive/ldap.ex:450
-#: lib/ask_drive/ldap.ex:457
+#: lib/ask_drive/ldap.ex:484
+#: lib/ask_drive/ldap.ex:491
 #, elixir-autogen, elixir-format
 msgid "Can't read the CA certificate"
 msgstr ""
 
-#: lib/ask_drive/ldap.ex:352
+#: lib/ask_drive/ldap.ex:353
 #, elixir-autogen, elixir-format
 msgid "Can't read the base DN (%{base_dn})"
 msgstr ""
@@ -5395,14 +5396,14 @@ msgstr ""
 msgid "Can't read the certificate as PEM (choose a file starting with -----BEGIN CERTIFICATE-----)"
 msgstr ""
 
-#: lib/ask_drive/ldap.ex:427
-#: lib/ask_drive/ldap.ex:430
+#: lib/ask_drive/ldap.ex:461
+#: lib/ask_drive/ldap.ex:464
 #, elixir-autogen, elixir-format
 msgid "Can't read the client certificate"
 msgstr ""
 
-#: lib/ask_drive/ldap.ex:440
-#: lib/ask_drive/ldap.ex:443
+#: lib/ask_drive/ldap.ex:474
+#: lib/ask_drive/ldap.ex:477
 #, elixir-autogen, elixir-format
 msgid "Can't read the client private key"
 msgstr ""
@@ -5685,7 +5686,7 @@ msgid "Removing unneeded blank cells and oversized header rows improves token ef
 msgstr ""
 
 #: lib/ask_drive/ldap.ex:183
-#: lib/ask_drive/ldap.ex:366
+#: lib/ask_drive/ldap.ex:367
 #, elixir-autogen, elixir-format
 msgid "Set the client certificate, the private key and the base DN (or the domain)"
 msgstr ""
@@ -5726,7 +5727,7 @@ msgstr ""
 msgid "Text is extracted from the PDF. Converting it to Markdown or Docs with clear headings improves accuracy further."
 msgstr ""
 
-#: lib/ask_drive/ldap.ex:466
+#: lib/ask_drive/ldap.ex:500
 #, elixir-autogen, elixir-format
 msgid "The LDAP server closed the connection (the client certificate may have been refused)"
 msgstr ""
@@ -6253,7 +6254,7 @@ msgstr ""
 msgid "Installation"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1471
+#: lib/ask_drive_web/live/chat_live.ex:1499
 #, elixir-autogen, elixir-format
 msgid "AI responses may contain errors. Always verify critical information against the original Google Drive documents."
 msgstr ""
@@ -6596,12 +6597,12 @@ msgstr ""
 msgid "Marked solved by askers: %{solved} · followed up: %{followed}"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1556
+#: lib/ask_drive_web/live/chat_live.ex:1584
 #, elixir-autogen, elixir-format
 msgid "Solved"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1555
+#: lib/ask_drive_web/live/chat_live.ex:1583
 #, elixir-autogen, elixir-format
 msgid "Solved. Thank you!"
 msgstr ""
@@ -6627,7 +6628,7 @@ msgstr ""
 msgid "Use Google account authorization instead"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1465
+#: lib/ask_drive_web/live/chat_live.ex:1487
 #, elixir-autogen, elixir-format
 msgid "Enter to send, Shift+Enter for a new line"
 msgstr ""
@@ -6682,12 +6683,12 @@ msgstr ""
 msgid "Files and folders in the sync folder that should not answer questions, such as old versions, drafts or lists with personal information. They are never downloaded, and what was already indexed (excerpts, QA pairs, summaries) is removed at once. A folder takes everything below it. They are kept by Drive ID, so renaming does not bring them back."
 msgstr ""
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:193
+#: lib/ask_drive_web/live/exclusions_panel.ex:194
 #, elixir-autogen, elixir-format
 msgid "Folder \"%{name}\""
 msgstr ""
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:199
+#: lib/ask_drive_web/live/exclusions_panel.ex:200
 #, elixir-autogen, elixir-format
 msgid "Folders can be chosen here after the next sync, or left out by their URL above."
 msgstr ""
@@ -6697,14 +6698,14 @@ msgstr ""
 msgid "It is already left out."
 msgstr ""
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:167
+#: lib/ask_drive_web/live/exclusions_panel.ex:168
 #, elixir-autogen, elixir-format
 msgid "Leave \"%{name}\" out of the nightly batch? It is removed from the index now."
 msgstr ""
 
 #: lib/ask_drive_web/live/admin_live.ex:4081
 #: lib/ask_drive_web/live/exclusions_panel.ex:71
-#: lib/ask_drive_web/live/exclusions_panel.ex:157
+#: lib/ask_drive_web/live/exclusions_panel.ex:158
 #, elixir-autogen, elixir-format
 msgid "Leave out"
 msgstr ""
@@ -6714,7 +6715,7 @@ msgstr ""
 msgid "Leave out by Drive URL"
 msgstr ""
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:185
+#: lib/ask_drive_web/live/exclusions_panel.ex:186
 #, elixir-autogen, elixir-format
 msgid "Leave the folder \"%{name}\" and everything below it out of the nightly batch? Its documents are removed from the index now."
 msgstr ""
@@ -6764,7 +6765,7 @@ msgstr ""
 msgid "The batch is running. Exclusions can be changed once it finishes (or is stopped)."
 msgstr ""
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:174
+#: lib/ask_drive_web/live/exclusions_panel.ex:175
 #, elixir-autogen, elixir-format
 msgid "This file only"
 msgstr ""
@@ -6794,12 +6795,12 @@ msgstr ""
 msgid "not found, or no access to it"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:180
+#: lib/ask_drive_web/live/usage_panel.ex:184
 #, elixir-autogen, elixir-format
 msgid "%{count} desk(s)"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:274
+#: lib/ask_drive_web/live/usage_panel.ex:278
 #, elixir-autogen, elixir-format
 msgid "%{count} times"
 msgstr ""
@@ -6809,12 +6810,12 @@ msgstr ""
 msgid "%{days} days"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:193
+#: lib/ask_drive_web/live/usage_panel.ex:197
 #, elixir-autogen, elixir-format
 msgid "%{questions} questions · %{tokens} tokens"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:229
+#: lib/ask_drive_web/live/usage_panel.ex:233
 #, elixir-autogen, elixir-format
 msgid "A deleted user"
 msgstr ""
@@ -6839,12 +6840,12 @@ msgstr ""
 msgid "Each person's questions and the tokens answering them used, added up over every desk. Only the numbers are shown, never what they asked."
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:245
+#: lib/ask_drive_web/live/usage_panel.ex:249
 #, elixir-autogen, elixir-format
 msgid "Frequently asked questions"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:226
+#: lib/ask_drive_web/live/usage_panel.ex:230
 #, elixir-autogen, elixir-format
 msgid "Guest (without signing in)"
 msgstr ""
@@ -6859,17 +6860,17 @@ msgstr ""
 msgid "Last question"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:282
+#: lib/ask_drive_web/live/usage_panel.ex:286
 #, elixir-autogen, elixir-format
 msgid "Mostly unsolved"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:248
+#: lib/ask_drive_web/live/usage_panel.ex:252
 #, elixir-autogen, elixir-format
 msgid "New questions (not follow-ups) asked at least %{count} times, by the same wording (spaces, punctuation and full-width letters aside). Who asked is not shown. Those mostly left unsolved are worth a document or a clearer one."
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:257
+#: lib/ask_drive_web/live/usage_panel.ex:261
 #, elixir-autogen, elixir-format
 msgid "No question was asked more than once in this period."
 msgstr ""
@@ -6928,7 +6929,7 @@ msgstr ""
 msgid "people"
 msgstr ""
 
-#: lib/ask_drive_web/live/usage_panel.ex:276
+#: lib/ask_drive_web/live/usage_panel.ex:280
 #, elixir-autogen, elixir-format
 msgid "solved %{rate}%"
 msgstr ""
@@ -6963,32 +6964,42 @@ msgstr ""
 msgid "Open the folder in Google Drive and paste the address bar's URL as it is. The folder ID is taken out of it when you save."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1184
+#: lib/ask_drive_web/live/chat_live.ex:1194
 #, elixir-autogen, elixir-format
 msgid "Could not write the answer again. Please try later."
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:607
+#: lib/ask_drive_web/live/chat_live.ex:610
 #, elixir-autogen, elixir-format
 msgid "In more detail"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:608
+#: lib/ask_drive_web/live/chat_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "In simpler words"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:604
+#: lib/ask_drive_web/live/chat_live.ex:607
 #, elixir-autogen, elixir-format
 msgid "More detail"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:605
+#: lib/ask_drive_web/live/chat_live.ex:608
 #, elixir-autogen, elixir-format
 msgid "Say it more simply"
 msgstr ""
 
-#: lib/ask_drive_web/live/chat_live.ex:1191
+#: lib/ask_drive_web/live/chat_live.ex:1201
 #, elixir-autogen, elixir-format
 msgid "Writing the answer again…"
+msgstr ""
+
+#: lib/ask_drive_web/live/chat_live.ex:1493
+#, elixir-autogen, elixir-format
+msgid "Return adds a new line; send with the button"
+msgstr ""
+
+#: lib/ask_drive_web/components/layouts.ex:277
+#, elixir-autogen, elixir-format
+msgid "The admin screens are designed for use on a PC."
 msgstr ""

@@ -6,27 +6,27 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: lib/ask_drive_web/live/chat_live.ex:1134
+#: lib/ask_drive_web/live/chat_live.ex:1144
 #, elixir-autogen, elixir-format
 msgid " (local LLMs may take several seconds)"
 msgstr "（ローカルの生成 AI では数十秒かかることがあります）"
 
-#: lib/ask_drive_web/live/chat_live.ex:688
+#: lib/ask_drive_web/live/chat_live.ex:693
 #, elixir-autogen, elixir-format
 msgid "%{count} chunks indexed for search"
 msgstr "%{count} チャンクを検索対象にしています"
 
-#: lib/ask_drive_web/components/layouts.ex:293
+#: lib/ask_drive_web/components/layouts.ex:316
 #, elixir-autogen, elixir-format
 msgid "(%{minutes} min remaining)"
 msgstr "（残り %{minutes} 分）"
 
-#: lib/ask_drive_web/live/chat_live.ex:1242
+#: lib/ask_drive_web/live/chat_live.ex:1255
 #, elixir-autogen, elixir-format
 msgid "(Excerpts with search terms highlighted):"
 msgstr "（原文の抜粋。質問の語をハイライトしています）:"
 
-#: lib/ask_drive_web/live/chat_live.ex:1109
+#: lib/ask_drive_web/live/chat_live.ex:1119
 #, elixir-autogen, elixir-format
 msgid "(Grounded solely on the cited excerpts below)"
 msgstr "（下の引用元の抜粋だけを根拠に生成）"
@@ -36,27 +36,27 @@ msgstr "（下の引用元の抜粋だけを根拠に生成）"
 msgid "1. Setup Code"
 msgstr "1. セットアップコード"
 
-#: lib/ask_drive_web/live/chat_live.ex:649
+#: lib/ask_drive_web/live/chat_live.ex:652
 #, elixir-autogen, elixir-format
 msgid "A passphrase is required to use the chat for desk \"%{name}\"."
 msgstr "窓口「%{name}」のチャットを利用するにはアクセスパスワード（合言葉）が必要です。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1105
+#: lib/ask_drive_web/live/chat_live.ex:1115
 #, elixir-autogen, elixir-format
 msgid "AI Summary"
 msgstr "AI による要約"
 
-#: lib/ask_drive_web/live/chat_live.ex:953
+#: lib/ask_drive_web/live/chat_live.ex:963
 #, elixir-autogen, elixir-format
 msgid "AI Summary & Sources"
 msgstr "AI 要約と引用元"
 
-#: lib/ask_drive_web/live/chat_live.ex:1150
+#: lib/ask_drive_web/live/chat_live.ex:1160
 #, elixir-autogen, elixir-format
 msgid "AI summaries may contain errors. Always verify key details against the cited sources."
 msgstr "生成 AI の要約は誤りを含むことがあります。重要な判断の前に、必ず引用元をご確認ください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:884
+#: lib/ask_drive_web/live/chat_live.ex:894
 #, elixir-autogen, elixir-format
 msgid "Act as administrator"
 msgstr "管理者として操作"
@@ -67,17 +67,17 @@ msgstr "管理者として操作"
 msgid "Actions"
 msgstr "操作"
 
-#: lib/ask_drive_web/components/layouts.ex:171
+#: lib/ask_drive_web/components/layouts.ex:180
 #, elixir-autogen, elixir-format
 msgid "Admin login"
 msgstr "管理者ログイン"
 
-#: lib/ask_drive_web/components/layouts.ex:283
+#: lib/ask_drive_web/components/layouts.ex:306
 #, elixir-autogen, elixir-format
 msgid "Administrator (Elevated)"
 msgstr "管理者（昇格中）"
 
-#: lib/ask_drive_web/components/layouts.ex:134
+#: lib/ask_drive_web/components/layouts.ex:143
 #, elixir-autogen, elixir-format
 msgid "All desks"
 msgstr "窓口の一覧"
@@ -87,13 +87,13 @@ msgstr "窓口の一覧"
 msgid "An administrator needs to configure Google Secure LDAP or Google Login (OAuth) in Platform Settings."
 msgstr "管理者は、全体管理の「全体設定」→「組織（Google Workspace）」→「ログインの方法」で Google Secure LDAP または Google ログイン（OAuth）を有効にしてください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:965
-#: lib/ask_drive_web/live/chat_live.ex:1595
+#: lib/ask_drive_web/live/chat_live.ex:975
+#: lib/ask_drive_web/live/chat_live.ex:1623
 #, elixir-autogen, elixir-format
 msgid "Answer"
 msgstr "回答"
 
-#: lib/ask_drive_web/live/chat_live.ex:904
+#: lib/ask_drive_web/live/chat_live.ex:914
 #, elixir-autogen, elixir-format
 msgid "Ask questions about your Google Drive documents"
 msgstr "Google Drive ドキュメントについて質問してください"
@@ -103,18 +103,18 @@ msgstr "Google Drive ドキュメントについて質問してください"
 msgid "AskDrive Initial Setup"
 msgstr "AskDrive 初回セットアップ"
 
-#: lib/ask_drive_web/components/layouts.ex:347
-#: lib/ask_drive_web/components/layouts.ex:362
+#: lib/ask_drive_web/components/layouts.ex:370
+#: lib/ask_drive_web/components/layouts.ex:385
 #, elixir-autogen, elixir-format
 msgid "Attempting to reconnect"
 msgstr "再接続を試行しています"
 
-#: lib/ask_drive_web/live/chat_live.ex:700
+#: lib/ask_drive_web/live/chat_live.ex:705
 #, elixir-autogen, elixir-format
 msgid "Cannot connect to %{provider}"
 msgstr "%{provider} に接続できません"
 
-#: lib/ask_drive_web/components/layouts.ex:146
+#: lib/ask_drive_web/components/layouts.ex:155
 #, elixir-autogen, elixir-format
 msgid "Chat"
 msgstr "チャット"
@@ -124,34 +124,34 @@ msgstr "チャット"
 msgid "Complete Setup"
 msgstr "セットアップを完了する"
 
-#: lib/ask_drive_web/live/chat_live.ex:877
+#: lib/ask_drive_web/live/chat_live.ex:887
 #, elixir-autogen, elixir-format
 msgid "Connect now"
 msgstr "今すぐ連携する"
 
-#: lib/ask_drive_web/live/chat_live.ex:1119
+#: lib/ask_drive_web/live/chat_live.ex:1129
 #, elixir-autogen, elixir-format
 msgid "Could not create summary. Please check the excerpts below."
 msgstr "要約を作成できませんでした。下の引用元の抜粋をご確認ください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1042
+#: lib/ask_drive_web/live/chat_live.ex:1052
 #, elixir-autogen, elixir-format
 msgid "Could not find a clear statement for this question in the current index."
 msgstr "この質問に関する明確な記載を現在のインデックスから特定できませんでした。"
 
-#: lib/ask_drive_web/live/chat_live.ex:839
+#: lib/ask_drive_web/live/chat_live.ex:849
 #, elixir-autogen, elixir-format
 msgid "Database updates or maintenance are in progress. Please wait a moment."
 msgstr "データベースの更新またはアップデート作業を行っています。完了までしばらくお待ちください。"
 
-#: lib/ask_drive_web/components/layouts.ex:146
+#: lib/ask_drive_web/components/layouts.ex:155
 #, elixir-autogen, elixir-format
 msgid "Desk list"
 msgstr "窓口一覧"
 
 #: lib/ask_drive_web/live/admin_live.ex:5101
-#: lib/ask_drive_web/live/chat_live.ex:1080
-#: lib/ask_drive_web/live/chat_live.ex:1259
+#: lib/ask_drive_web/live/chat_live.ex:1090
+#: lib/ask_drive_web/live/chat_live.ex:1272
 #, elixir-autogen, elixir-format
 msgid "Document"
 msgstr "ドキュメント"
@@ -172,8 +172,8 @@ msgstr "管理画面に入る"
 msgid "Enter Desk Admin for \"%{name}\""
 msgstr "窓口「%{name}」の管理画面へ"
 
-#: lib/ask_drive_web/live/chat_live.ex:646
-#: lib/ask_drive_web/live/chat_live.ex:665
+#: lib/ask_drive_web/live/chat_live.ex:649
+#: lib/ask_drive_web/live/chat_live.ex:668
 #, elixir-autogen, elixir-format
 msgid "Enter passphrase"
 msgstr "合言葉を入力"
@@ -189,32 +189,32 @@ msgstr "サーバーを操作できる人だけが最初の管理者になれる
 msgid "Entering as %{email}. Identity verification required. Recorded in audit log."
 msgstr "%{email} として入ります。本人確認のうえ入り、記録は監査ログに残ります。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1010
+#: lib/ask_drive_web/live/chat_live.ex:1020
 #, elixir-autogen, elixir-format
 msgid "Generated at: %{date}"
 msgstr "生成日時: %{date}"
 
-#: lib/ask_drive_web/live/chat_live.ex:1133
+#: lib/ask_drive_web/live/chat_live.ex:1143
 #, elixir-autogen, elixir-format
 msgid "Generating summary…"
 msgstr "要約を作成しています…"
 
-#: lib/ask_drive_web/live/chat_live.ex:692
+#: lib/ask_drive_web/live/chat_live.ex:697
 #, elixir-autogen, elixir-format
 msgid "Google Drive disconnected"
 msgstr "Google Drive 未連携"
 
-#: lib/ask_drive_web/live/chat_live.ex:851
+#: lib/ask_drive_web/live/chat_live.ex:861
 #, elixir-autogen, elixir-format
 msgid "Google Drive is not connected"
 msgstr "Google Drive が連携されていません"
 
-#: lib/ask_drive_web/live/chat_live.ex:1032
+#: lib/ask_drive_web/live/chat_live.ex:1042
 #, elixir-autogen, elixir-format
 msgid "Google Drive synchronization or ingestion may not be finished. Please check with an administrator."
 msgstr "Google Drive の同期・取り込みが完了していない可能性があります。管理者に確認してください（管理画面のドキュメント一覧で各文書の状態とエラーを確認できます）。"
 
-#: lib/ask_drive_web/live/chat_live.ex:907
+#: lib/ask_drive_web/live/chat_live.ex:917
 #, elixir-autogen, elixir-format
 msgid "Instant answers and document excerpts from your internal policies, manuals, and notes."
 msgstr "社内規定、マニュアル、議事録など、取り込まれた文書から即座に原文抜粋を探索して回答します。"
@@ -224,7 +224,7 @@ msgstr "社内規定、マニュアル、議事録など、取り込まれた文
 msgid "Internal Document Knowledge Assistant"
 msgstr "社内文書ナレッジ回答ボット"
 
-#: lib/ask_drive_web/components/layouts.ex:248
+#: lib/ask_drive_web/components/layouts.ex:260
 #, elixir-autogen, elixir-format
 msgid "Log out"
 msgstr "ログアウト"
@@ -234,7 +234,7 @@ msgstr "ログアウト"
 msgid "New users are automatically registered on first login. Admin permissions can be granted in Platform Settings."
 msgstr "初回ログイン時に自動で登録されます。管理者権限は初期セットアップで指定したアドレス、または管理画面から付与されます。"
 
-#: lib/ask_drive_web/live/chat_live.ex:863
+#: lib/ask_drive_web/live/chat_live.ex:873
 #, elixir-autogen, elixir-format
 msgid "No documents have been ingested yet. Please ask an administrator to connect Google Drive."
 msgstr "まだドキュメントが取り込まれていません。管理者に Drive 連携を依頼してください。"
@@ -244,7 +244,7 @@ msgstr "まだドキュメントが取り込まれていません。管理者に
 msgid "No login method configured"
 msgstr "ログインの方法が設定されていません"
 
-#: lib/ask_drive_web/live/chat_live.ex:1030
+#: lib/ask_drive_web/live/chat_live.ex:1040
 #, elixir-autogen, elixir-format
 msgid "No searchable documents have been ingested yet."
 msgstr "検索対象の文書がまだ1件も取り込まれていません。"
@@ -264,19 +264,19 @@ msgstr "Google ログインの OAuth クライアント ID / シークレット�
 msgid "Only accounts from this domain will be accepted for Google Login (SSO) and Google Drive."
 msgstr "Google ログイン（SSO）と Google Drive の連携で、このドメインのアカウントだけを受け付けます。"
 
-#: lib/ask_drive_web/live/chat_live.ex:998
-#: lib/ask_drive_web/live/chat_live.ex:1088
-#: lib/ask_drive_web/live/chat_live.ex:1280
+#: lib/ask_drive_web/live/chat_live.ex:1008
+#: lib/ask_drive_web/live/chat_live.ex:1098
+#: lib/ask_drive_web/live/chat_live.ex:1293
 #, elixir-autogen, elixir-format
 msgid "Open in Drive"
 msgstr "Drive で開く"
 
-#: lib/ask_drive_web/live/chat_live.ex:1279
+#: lib/ask_drive_web/live/chat_live.ex:1292
 #, elixir-autogen, elixir-format
 msgid "Open in Drive (p.%{page})"
 msgstr "Drive で開く（p.%{page}）"
 
-#: lib/ask_drive_web/components/layouts.ex:121
+#: lib/ask_drive_web/components/layouts.ex:130
 #, elixir-autogen, elixir-format
 msgid "Other desks"
 msgstr "ほかの窓口"
@@ -286,8 +286,8 @@ msgstr "ほかの窓口"
 msgid "Password (Google Workspace password)"
 msgstr "パスワード（Google Workspace のパスワード）"
 
-#: lib/ask_drive_web/components/layouts.ex:216
-#: lib/ask_drive_web/components/layouts.ex:226
+#: lib/ask_drive_web/components/layouts.ex:225
+#: lib/ask_drive_web/components/layouts.ex:235
 #, elixir-autogen, elixir-format
 msgid "Platform Admin"
 msgstr "全体管理"
@@ -313,18 +313,18 @@ msgstr "Google アカウントでログインしてください。"
 msgid "Please sign in with your email address and Google Workspace password."
 msgstr "メールアドレスと Google Workspace のパスワードでログインしてください。"
 
-#: lib/ask_drive_web/components/layouts.ex:201
+#: lib/ask_drive_web/components/layouts.ex:210
 #, elixir-autogen, elixir-format
 msgid "Release"
 msgstr "解除"
 
-#: lib/ask_drive_web/live/chat_live.ex:954
-#: lib/ask_drive_web/live/chat_live.ex:1242
+#: lib/ask_drive_web/live/chat_live.ex:964
+#: lib/ask_drive_web/live/chat_live.ex:1255
 #, elixir-autogen, elixir-format
 msgid "Relevant excerpts"
 msgstr "関連しそうな箇所（原文抜粋）"
 
-#: lib/ask_drive_web/live/chat_live.ex:730
+#: lib/ask_drive_web/live/chat_live.ex:735
 #, elixir-autogen, elixir-format
 msgid "Reset conversation"
 msgstr "会話をリセット"
@@ -334,7 +334,7 @@ msgstr "会話をリセット"
 msgid "Return to Chat"
 msgstr "チャットに戻る"
 
-#: lib/ask_drive_web/live/chat_live.ex:1356
+#: lib/ask_drive_web/live/chat_live.ex:1369
 #, elixir-autogen, elixir-format
 msgid "Searching for answers…"
 msgstr "回答を検索しています…"
@@ -344,12 +344,12 @@ msgstr "回答を検索しています…"
 msgid "Select a desk to ask questions."
 msgstr "相談したい窓口を選んでください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1161
+#: lib/ask_drive_web/live/chat_live.ex:1171
 #, elixir-autogen, elixir-format
 msgid "Show AI thinking process (%{count} chars)"
 msgstr "AI の思考過程を表示（%{count}字）"
 
-#: lib/ask_drive_web/live/chat_live.ex:1317
+#: lib/ask_drive_web/live/chat_live.ex:1330
 #, elixir-autogen, elixir-format
 msgid "Show full text"
 msgstr "全文を表示"
@@ -375,62 +375,62 @@ msgstr "ログインし直して管理画面に入る"
 msgid "Sign in with Google"
 msgstr "Google でログイン"
 
-#: lib/ask_drive_web/components/layouts.ex:354
+#: lib/ask_drive_web/components/layouts.ex:377
 #, elixir-autogen, elixir-format
 msgid "Something went wrong!"
 msgstr "エラーが発生しました"
 
-#: lib/ask_drive_web/live/chat_live.ex:1241
+#: lib/ask_drive_web/live/chat_live.ex:1254
 #, elixir-autogen, elixir-format
 msgid "Sources"
 msgstr "引用元"
 
-#: lib/ask_drive_web/live/chat_live.ex:835
+#: lib/ask_drive_web/live/chat_live.ex:845
 #, elixir-autogen, elixir-format
 msgid "System is currently under maintenance"
 msgstr "現在システムメンテナンス中です"
 
-#: lib/ask_drive_web/live/chat_live.ex:1126
+#: lib/ask_drive_web/live/chat_live.ex:1136
 #, elixir-autogen, elixir-format
 msgid "Thinking… (%{count} chars)"
 msgstr "考えています…（%{count}字）"
 
-#: lib/ask_drive_web/live/chat_live.ex:859
+#: lib/ask_drive_web/live/chat_live.ex:869
 #, elixir-autogen, elixir-format
 msgid "To connect Drive, please elevate to administrator privileges first."
 msgstr "Drive を連携するには、まず管理者権限に昇格してください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:855
+#: lib/ask_drive_web/live/chat_live.ex:865
 #, elixir-autogen, elixir-format
 msgid "To ingest documents and search/answer, please configure Google Drive integration in Admin."
 msgstr "ドキュメントを取り込んで検索・回答を行うには、管理画面で Drive 連携を設定してください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:960
+#: lib/ask_drive_web/live/chat_live.ex:970
 #, elixir-autogen, elixir-format
 msgid "Unanswered (no documents ingested)"
 msgstr "未回答（文書が未取り込み）"
 
-#: lib/ask_drive_web/live/chat_live.ex:961
+#: lib/ask_drive_web/live/chat_live.ex:971
 #, elixir-autogen, elixir-format
 msgid "Unanswered (will generate in nightly batch)"
 msgstr "未回答（今夜のバッチで回答生成予定）"
 
-#: lib/ask_drive_web/live/chat_live.ex:675
+#: lib/ask_drive_web/live/chat_live.ex:678
 #, elixir-autogen, elixir-format
 msgid "Unlock and start chat"
 msgstr "解除してチャットを開始"
 
-#: lib/ask_drive_web/components/layouts.ex:286
+#: lib/ask_drive_web/components/layouts.ex:309
 #, elixir-autogen, elixir-format
 msgid "User"
 msgstr "一般ユーザー"
 
-#: lib/ask_drive_web/components/layouts.ex:286
+#: lib/ask_drive_web/components/layouts.ex:309
 #, elixir-autogen, elixir-format
 msgid "User (Eligible for admin)"
 msgstr "一般ユーザー（昇格可）"
 
-#: lib/ask_drive_web/components/layouts.ex:339
+#: lib/ask_drive_web/components/layouts.ex:362
 #, elixir-autogen, elixir-format
 msgid "We can't find the internet"
 msgstr "インターネットに接続できません"
@@ -446,7 +446,7 @@ msgstr "チャット画面に「AskDrive for（この名前）」と表示され
 msgid "Your Google Workspace Password (identity verification)"
 msgstr "あなたの Google Workspace のパスワード（本人確認）"
 
-#: lib/ask_drive_web/live/chat_live.ex:1047
+#: lib/ask_drive_web/live/chat_live.ex:1057
 #, elixir-autogen, elixir-format
 msgid "Your question has been logged. Answers will be generated during the nightly batch."
 msgstr "質問内容はシステムに記録されました。今夜の夜間バッチで全ドキュメントを対象に回答データを生成し、翌朝から即答できるようになります。"
@@ -461,18 +461,18 @@ msgstr "閉じる"
 msgid "or"
 msgstr "または"
 
-#: lib/ask_drive_web/components/layouts.ex:159
+#: lib/ask_drive_web/components/layouts.ex:168
 #, elixir-autogen, elixir-format
 msgid "Desk admin"
 msgstr "窓口の管理"
 
-#: lib/ask_drive_web/components/layouts.ex:158
+#: lib/ask_drive_web/components/layouts.ex:167
 #, elixir-autogen, elixir-format
 msgid "Manage %{desk}"
 msgstr "%{desk} の管理"
 
-#: lib/ask_drive_web/components/layouts.ex:186
-#: lib/ask_drive_web/components/layouts.ex:192
+#: lib/ask_drive_web/components/layouts.ex:195
+#: lib/ask_drive_web/components/layouts.ex:201
 #, elixir-autogen, elixir-format
 msgid "Admin mode"
 msgstr "管理者モード"
@@ -527,29 +527,30 @@ msgstr "ログインの方法を設定する"
 msgid "You may leave out @%{domain}: it is filled in. For another domain of your organization, type the whole address."
 msgstr "@%{domain} は省略できます（自動で補完されます）。組織の別のドメインの場合は、@ 以降も入力してください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1147
-#: lib/ask_drive_web/live/chat_live.ex:1187
-#: lib/ask_drive_web/live/chat_live.ex:1201
+#: lib/ask_drive_web/live/chat_live.ex:1157
+#: lib/ask_drive_web/live/chat_live.ex:1197
+#: lib/ask_drive_web/live/chat_live.ex:1214
 #, elixir-autogen, elixir-format
 msgid "(Stopped)"
 msgstr "（中止しました）"
 
-#: lib/ask_drive_web/live/chat_live.ex:1426
+#: lib/ask_drive_web/live/chat_live.ex:1441
 #, elixir-autogen, elixir-format
 msgid "Stop"
 msgstr "停止"
 
-#: lib/ask_drive_web/live/chat_live.ex:1422
+#: lib/ask_drive_web/live/chat_live.ex:1436
+#: lib/ask_drive_web/live/chat_live.ex:1437
 #, elixir-autogen, elixir-format
 msgid "Stop answering"
 msgstr "回答の生成を停止"
 
-#: lib/ask_drive_web/live/chat_live.ex:178
+#: lib/ask_drive_web/live/chat_live.ex:181
 #, elixir-autogen, elixir-format
 msgid "Stopped answering the question."
 msgstr "回答の生成を中止しました。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1115
+#: lib/ask_drive_web/live/chat_live.ex:1125
 #, elixir-autogen, elixir-format
 msgid "Summary stopped. Please check the excerpts below."
 msgstr "要約を中止しました。下の抜粋をご確認ください。"
@@ -557,59 +558,59 @@ msgstr "要約を中止しました。下の抜粋をご確認ください。"
 #: lib/ask_drive_web/live/admin_live.ex:4441
 #: lib/ask_drive_web/live/admin_live.ex:6405
 #: lib/ask_drive_web/live/admin_live.ex:7992
-#: lib/ask_drive_web/live/chat_live.ex:818
+#: lib/ask_drive_web/live/chat_live.ex:828
 #: lib/ask_drive_web/live/ollama_panel.ex:313
 #: lib/ask_drive_web/live/update_panel.ex:350
 #, elixir-autogen, elixir-format
 msgid "Delete"
 msgstr "削除"
 
-#: lib/ask_drive_web/live/chat_live.ex:1594
+#: lib/ask_drive_web/live/chat_live.ex:1622
 #, elixir-autogen, elixir-format
 msgid "Excerpts"
 msgstr "抜粋"
 
-#: lib/ask_drive_web/live/chat_live.ex:935
+#: lib/ask_drive_web/live/chat_live.ex:945
 #, elixir-autogen, elixir-format
 msgid "From history"
 msgstr "履歴から"
 
-#: lib/ask_drive_web/live/chat_live.ex:722
+#: lib/ask_drive_web/live/chat_live.ex:727
 #, elixir-autogen, elixir-format
 msgid "History"
 msgstr "履歴"
 
-#: lib/ask_drive_web/live/chat_live.ex:775
+#: lib/ask_drive_web/live/chat_live.ex:785
 #, elixir-autogen, elixir-format
 msgid "No questions match."
 msgstr "一致する質問はありません。"
 
-#: lib/ask_drive_web/live/chat_live.ex:774
+#: lib/ask_drive_web/live/chat_live.ex:784
 #, elixir-autogen, elixir-format
 msgid "No questions yet."
 msgstr "まだ質問はありません。"
 
-#: lib/ask_drive_web/live/chat_live.ex:748
+#: lib/ask_drive_web/live/chat_live.ex:753
 #, elixir-autogen, elixir-format
 msgid "Only you can see these. Open one to read its answer again."
 msgstr "あなただけに表示されます。開くと、そのときの回答をもう一度確認できます。"
 
-#: lib/ask_drive_web/live/chat_live.ex:758
+#: lib/ask_drive_web/live/chat_live.ex:768
 #, elixir-autogen, elixir-format
 msgid "Search your questions"
 msgstr "質問を検索"
 
-#: lib/ask_drive_web/live/chat_live.ex:1068
+#: lib/ask_drive_web/live/chat_live.ex:1078
 #, elixir-autogen, elixir-format
 msgid "The documents have been updated since, so the excerpts can't be shown. Sources at the time:"
 msgstr "その後、文書が更新されたため抜粋は表示できません。当時の引用元:"
 
-#: lib/ask_drive_web/live/chat_live.ex:1593
+#: lib/ask_drive_web/live/chat_live.ex:1621
 #, elixir-autogen, elixir-format
 msgid "Unanswered"
 msgstr "未回答"
 
-#: lib/ask_drive_web/live/chat_live.ex:745
+#: lib/ask_drive_web/live/chat_live.ex:750
 #, elixir-autogen, elixir-format
 msgid "Your earlier questions"
 msgstr "これまでの質問"
@@ -679,58 +680,58 @@ msgstr "AskDrive をアップデートしています…"
 msgid "Use personal Gmail (@gmail.com) or allow any Google account."
 msgstr "個人の Gmail（@gmail.com）を使う、またはどの Google アカウントも許可します。"
 
-#: lib/ask_drive_web/live/chat_live.ex:798
+#: lib/ask_drive_web/live/chat_live.ex:808
 #, elixir-autogen, elixir-format
 msgid "%{count} follow-ups"
 msgstr "追加の質問 %{count} 件"
 
-#: lib/ask_drive_web/live/chat_live.ex:1516
+#: lib/ask_drive_web/live/chat_live.ex:1544
 #, elixir-autogen, elixir-format
 msgid "Ask a follow-up"
 msgstr "追加で質問"
 
-#: lib/ask_drive_web/live/chat_live.ex:1567
+#: lib/ask_drive_web/live/chat_live.ex:1595
 #, elixir-autogen, elixir-format
 msgid "Ask a follow-up about this answer"
 msgstr "この回答に追加で質問"
 
-#: lib/ask_drive_web/live/chat_live.ex:1412
+#: lib/ask_drive_web/live/chat_live.ex:1426
 #, elixir-autogen, elixir-format
 msgid "Ask a new question about Google Drive documents..."
 msgstr "Google Drive の文書について、新しい質問を入力してください..."
 
-#: lib/ask_drive_web/live/chat_live.ex:1506
+#: lib/ask_drive_web/live/chat_live.ex:1534
 #, elixir-autogen, elixir-format
 msgid "Ask more about this answer..."
 msgstr "この回答について、追加で質問してください..."
 
 #: lib/ask_drive_web/live/admin_live.ex:4296
-#: lib/ask_drive_web/live/chat_live.ex:1524
+#: lib/ask_drive_web/live/chat_live.ex:1552
 #, elixir-autogen, elixir-format
 msgid "Cancel"
 msgstr "キャンセル"
 
-#: lib/ask_drive_web/live/chat_live.ex:817
+#: lib/ask_drive_web/live/chat_live.ex:827
 #, elixir-autogen, elixir-format
 msgid "Delete this question and its follow-ups from your history?"
 msgstr "この質問と追加の質問を、履歴から削除しますか？"
 
-#: lib/ask_drive_web/live/chat_live.ex:928
+#: lib/ask_drive_web/live/chat_live.ex:938
 #, elixir-autogen, elixir-format
 msgid "Follow-up"
 msgstr "追加の質問"
 
-#: lib/ask_drive_web/live/chat_live.ex:1435
+#: lib/ask_drive_web/live/chat_live.ex:1450
 #, elixir-autogen, elixir-format
 msgid "New question"
 msgstr "新しい質問"
 
-#: lib/ask_drive_web/live/chat_live.ex:1394
+#: lib/ask_drive_web/live/chat_live.ex:1408
 #, elixir-autogen, elixir-format
 msgid "This starts a new question, unrelated to the ones above. To ask more about an answer, use \"Ask a follow-up about this answer\" under it."
 msgstr "ここからは、上とは別の新しい質問になります。回答についてさらに聞くときは、その回答の下の「この回答に追加で質問」を使ってください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1304
+#: lib/ask_drive_web/live/chat_live.ex:1317
 #, elixir-autogen, elixir-format
 msgid "Click to show or hide the whole excerpt"
 msgstr "クリックで抜粋の全体を表示・折りたたみ"
@@ -5359,7 +5360,7 @@ msgstr "アクセス認証情報でのバインドに失敗しました"
 msgid "CSV / TSV (tabular)"
 msgstr "CSV / TSV (表形式)"
 
-#: lib/ask_drive/ldap.ex:386
+#: lib/ask_drive/ldap.ex:398
 #, elixir-autogen, elixir-format
 msgid "Can't connect to %{address} (check the certificate and the service status)"
 msgstr "%{address} に接続できません（証明書・サービスの状態を確認してください）"
@@ -5369,13 +5370,13 @@ msgstr "%{address} に接続できません（証明書・サービスの状態�
 msgid "Can't parse as JSON: %{error}"
 msgstr "JSON として解析できません: %{error}"
 
-#: lib/ask_drive/ldap.ex:450
-#: lib/ask_drive/ldap.ex:457
+#: lib/ask_drive/ldap.ex:484
+#: lib/ask_drive/ldap.ex:491
 #, elixir-autogen, elixir-format
 msgid "Can't read the CA certificate"
 msgstr "CA 証明書を読み取れません"
 
-#: lib/ask_drive/ldap.ex:352
+#: lib/ask_drive/ldap.ex:353
 #, elixir-autogen, elixir-format
 msgid "Can't read the base DN (%{base_dn})"
 msgstr "ベース DN（%{base_dn}）を読み取れません"
@@ -5390,14 +5391,14 @@ msgstr "証明書を読み取れません"
 msgid "Can't read the certificate as PEM (choose a file starting with -----BEGIN CERTIFICATE-----)"
 msgstr "証明書を PEM 形式として読み取れません（-----BEGIN CERTIFICATE----- で始まるファイルを指定してください）"
 
-#: lib/ask_drive/ldap.ex:427
-#: lib/ask_drive/ldap.ex:430
+#: lib/ask_drive/ldap.ex:461
+#: lib/ask_drive/ldap.ex:464
 #, elixir-autogen, elixir-format
 msgid "Can't read the client certificate"
 msgstr "クライアント証明書を読み取れません"
 
-#: lib/ask_drive/ldap.ex:440
-#: lib/ask_drive/ldap.ex:443
+#: lib/ask_drive/ldap.ex:474
+#: lib/ask_drive/ldap.ex:477
 #, elixir-autogen, elixir-format
 msgid "Can't read the client private key"
 msgstr "クライアントの秘密鍵を読み取れません"
@@ -5680,7 +5681,7 @@ msgid "Removing unneeded blank cells and oversized header rows improves token ef
 msgstr "不要な空欄や巨大なヘッダー行を整理するとトークン効率が向上します。"
 
 #: lib/ask_drive/ldap.ex:183
-#: lib/ask_drive/ldap.ex:366
+#: lib/ask_drive/ldap.ex:367
 #, elixir-autogen, elixir-format
 msgid "Set the client certificate, the private key and the base DN (or the domain)"
 msgstr "クライアント証明書・秘密鍵・ベース DN（またはドメイン）を設定してください"
@@ -5721,7 +5722,7 @@ msgstr "TLS 接続テストに失敗しました: %{reason}"
 msgid "Text is extracted from the PDF. Converting it to Markdown or Docs with clear headings improves accuracy further."
 msgstr "PDFからテキスト抽出されています。見出し構成が明確なMarkdownやDocsにするとさらに精度が上がります。"
 
-#: lib/ask_drive/ldap.ex:466
+#: lib/ask_drive/ldap.ex:500
 #, elixir-autogen, elixir-format
 msgid "The LDAP server closed the connection (the client certificate may have been refused)"
 msgstr "LDAP サーバーが接続を切断しました（クライアント証明書が拒否された可能性があります）"
@@ -6248,7 +6249,7 @@ msgstr "保存していません: %{models} は Ollama の取得済みのモデ�
 msgid "Installation"
 msgstr "インストール"
 
-#: lib/ask_drive_web/live/chat_live.ex:1471
+#: lib/ask_drive_web/live/chat_live.ex:1499
 #, elixir-autogen, elixir-format
 msgid "AI responses may contain errors. Always verify critical information against the original Google Drive documents."
 msgstr "AI の回答は誤りを含むことがあります。重要な情報は必ず元の Google Drive ドキュメントをご確認ください。"
@@ -6591,12 +6592,12 @@ msgstr "QA で回答しましたが、質問者が追加で質問しています
 msgid "Marked solved by askers: %{solved} · followed up: %{followed}"
 msgstr "利用者の「解決した」: %{solved} 回・追加の質問: %{followed} 回"
 
-#: lib/ask_drive_web/live/chat_live.ex:1556
+#: lib/ask_drive_web/live/chat_live.ex:1584
 #, elixir-autogen, elixir-format
 msgid "Solved"
 msgstr "解決した"
 
-#: lib/ask_drive_web/live/chat_live.ex:1555
+#: lib/ask_drive_web/live/chat_live.ex:1583
 #, elixir-autogen, elixir-format
 msgid "Solved. Thank you!"
 msgstr "解決しました。ありがとうございます"
@@ -6622,7 +6623,7 @@ msgstr "担当者の異動・退職に左右されずに同期を続けたい場
 msgid "Use Google account authorization instead"
 msgstr "Google アカウント認証に戻す"
 
-#: lib/ask_drive_web/live/chat_live.ex:1465
+#: lib/ask_drive_web/live/chat_live.ex:1487
 #, elixir-autogen, elixir-format
 msgid "Enter to send, Shift+Enter for a new line"
 msgstr "Enter で送信、Shift+Enter で改行"
@@ -6677,12 +6678,12 @@ msgstr "Drive でそのファイル・フォルダを確認できませんでし
 msgid "Files and folders in the sync folder that should not answer questions, such as old versions, drafts or lists with personal information. They are never downloaded, and what was already indexed (excerpts, QA pairs, summaries) is removed at once. A folder takes everything below it. They are kept by Drive ID, so renaming does not bring them back."
 msgstr "同期フォルダにあるけれど回答に使いたくないファイル・フォルダ（古い版、下書き、個人情報を含む名簿など）です。ダウンロードせず、取り込み済みの内容（抜粋・QA・要約）もすぐに削除します。フォルダを指定すると、その下もすべて対象外になります。Drive の ID で管理するため、名前を変えても対象には戻りません。"
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:193
+#: lib/ask_drive_web/live/exclusions_panel.ex:194
 #, elixir-autogen, elixir-format
 msgid "Folder \"%{name}\""
 msgstr "フォルダ「%{name}」ごと"
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:199
+#: lib/ask_drive_web/live/exclusions_panel.ex:200
 #, elixir-autogen, elixir-format
 msgid "Folders can be chosen here after the next sync, or left out by their URL above."
 msgstr "フォルダは次回の同期のあとにここから選べます。今すぐなら、上の欄にフォルダの URL を入力してください。"
@@ -6692,14 +6693,14 @@ msgstr "フォルダは次回の同期のあとにここから選べます。今
 msgid "It is already left out."
 msgstr "すでに対象外です。"
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:167
+#: lib/ask_drive_web/live/exclusions_panel.ex:168
 #, elixir-autogen, elixir-format
 msgid "Leave \"%{name}\" out of the nightly batch? It is removed from the index now."
 msgstr "「%{name}」を夜間バッチの対象外にしますか？インデックスからすぐに削除します。"
 
 #: lib/ask_drive_web/live/admin_live.ex:4081
 #: lib/ask_drive_web/live/exclusions_panel.ex:71
-#: lib/ask_drive_web/live/exclusions_panel.ex:157
+#: lib/ask_drive_web/live/exclusions_panel.ex:158
 #, elixir-autogen, elixir-format
 msgid "Leave out"
 msgstr "対象外にする"
@@ -6709,7 +6710,7 @@ msgstr "対象外にする"
 msgid "Leave out by Drive URL"
 msgstr "Drive の URL で対象外にする"
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:185
+#: lib/ask_drive_web/live/exclusions_panel.ex:186
 #, elixir-autogen, elixir-format
 msgid "Leave the folder \"%{name}\" and everything below it out of the nightly batch? Its documents are removed from the index now."
 msgstr "フォルダ「%{name}」とその下のすべてを夜間バッチの対象外にしますか？中の文書はインデックスからすぐに削除します。"
@@ -6759,7 +6760,7 @@ msgstr "バッチの実行中です。終わってから（または停止して
 msgid "The batch is running. Exclusions can be changed once it finishes (or is stopped)."
 msgstr "バッチの実行中です。対象外の設定は、バッチが終わってから（または停止してから）変更できます。"
 
-#: lib/ask_drive_web/live/exclusions_panel.ex:174
+#: lib/ask_drive_web/live/exclusions_panel.ex:175
 #, elixir-autogen, elixir-format
 msgid "This file only"
 msgstr "このファイルだけ"
@@ -6789,12 +6790,12 @@ msgstr "URL または ID を入力してください"
 msgid "not found, or no access to it"
 msgstr "見つからないか、閲覧権限がありません"
 
-#: lib/ask_drive_web/live/usage_panel.ex:180
+#: lib/ask_drive_web/live/usage_panel.ex:184
 #, elixir-autogen, elixir-format
 msgid "%{count} desk(s)"
 msgstr "%{count} 窓口"
 
-#: lib/ask_drive_web/live/usage_panel.ex:274
+#: lib/ask_drive_web/live/usage_panel.ex:278
 #, elixir-autogen, elixir-format
 msgid "%{count} times"
 msgstr "%{count} 回"
@@ -6804,12 +6805,12 @@ msgstr "%{count} 回"
 msgid "%{days} days"
 msgstr "%{days} 日"
 
-#: lib/ask_drive_web/live/usage_panel.ex:193
+#: lib/ask_drive_web/live/usage_panel.ex:197
 #, elixir-autogen, elixir-format
 msgid "%{questions} questions · %{tokens} tokens"
 msgstr "質問 %{questions} 回 · %{tokens} トークン"
 
-#: lib/ask_drive_web/live/usage_panel.ex:229
+#: lib/ask_drive_web/live/usage_panel.ex:233
 #, elixir-autogen, elixir-format
 msgid "A deleted user"
 msgstr "削除されたユーザー"
@@ -6834,12 +6835,12 @@ msgstr "窓口"
 msgid "Each person's questions and the tokens answering them used, added up over every desk. Only the numbers are shown, never what they asked."
 msgstr "ユーザーごとの質問回数と、回答に使ったトークンを、すべての窓口で合計しています。表示するのは数だけで、質問の内容は表示しません。"
 
-#: lib/ask_drive_web/live/usage_panel.ex:245
+#: lib/ask_drive_web/live/usage_panel.ex:249
 #, elixir-autogen, elixir-format
 msgid "Frequently asked questions"
 msgstr "よくある質問"
 
-#: lib/ask_drive_web/live/usage_panel.ex:226
+#: lib/ask_drive_web/live/usage_panel.ex:230
 #, elixir-autogen, elixir-format
 msgid "Guest (without signing in)"
 msgstr "ゲスト（ログインなし）"
@@ -6854,17 +6855,17 @@ msgstr "記録は %{days} 日間保存します。"
 msgid "Last question"
 msgstr "最後の質問"
 
-#: lib/ask_drive_web/live/usage_panel.ex:282
+#: lib/ask_drive_web/live/usage_panel.ex:286
 #, elixir-autogen, elixir-format
 msgid "Mostly unsolved"
 msgstr "未解決が多い"
 
-#: lib/ask_drive_web/live/usage_panel.ex:248
+#: lib/ask_drive_web/live/usage_panel.ex:252
 #, elixir-autogen, elixir-format
 msgid "New questions (not follow-ups) asked at least %{count} times, by the same wording (spaces, punctuation and full-width letters aside). Who asked is not shown. Those mostly left unsolved are worth a document or a clearer one."
 msgstr "%{count} 回以上聞かれた質問です（追加の質問は除く。空白・句読点・全角と半角の違いは同じ質問とみなします）。誰が聞いたかは表示しません。未解決が多い質問は、手順書を追加したり、分かりやすく書き直したりする候補です。"
 
-#: lib/ask_drive_web/live/usage_panel.ex:257
+#: lib/ask_drive_web/live/usage_panel.ex:261
 #, elixir-autogen, elixir-format
 msgid "No question was asked more than once in this period."
 msgstr "この期間に 2 回以上聞かれた質問はありません。"
@@ -6923,7 +6924,7 @@ msgstr "この窓口をよく使うユーザーと、よくある質問です。
 msgid "people"
 msgstr "人"
 
-#: lib/ask_drive_web/live/usage_panel.ex:276
+#: lib/ask_drive_web/live/usage_panel.ex:280
 #, elixir-autogen, elixir-format
 msgid "solved %{rate}%"
 msgstr "解決 %{rate}%"
@@ -6958,32 +6959,42 @@ msgstr "チャットの答え方の判断"
 msgid "Open the folder in Google Drive and paste the address bar's URL as it is. The folder ID is taken out of it when you save."
 msgstr "Google Drive でフォルダを開き、ブラウザのアドレス欄の URL をそのまま貼り付けてください。保存するときに、URL からフォルダ ID を自動で取り出します。"
 
-#: lib/ask_drive_web/live/chat_live.ex:1184
+#: lib/ask_drive_web/live/chat_live.ex:1194
 #, elixir-autogen, elixir-format
 msgid "Could not write the answer again. Please try later."
 msgstr "回答を作り直せませんでした。時間をおいてもう一度お試しください。"
 
-#: lib/ask_drive_web/live/chat_live.ex:607
+#: lib/ask_drive_web/live/chat_live.ex:610
 #, elixir-autogen, elixir-format
 msgid "In more detail"
 msgstr "詳しい説明"
 
-#: lib/ask_drive_web/live/chat_live.ex:608
+#: lib/ask_drive_web/live/chat_live.ex:611
 #, elixir-autogen, elixir-format
 msgid "In simpler words"
 msgstr "やさしい説明"
 
-#: lib/ask_drive_web/live/chat_live.ex:604
+#: lib/ask_drive_web/live/chat_live.ex:607
 #, elixir-autogen, elixir-format
 msgid "More detail"
 msgstr "もっと詳しく"
 
-#: lib/ask_drive_web/live/chat_live.ex:605
+#: lib/ask_drive_web/live/chat_live.ex:608
 #, elixir-autogen, elixir-format
 msgid "Say it more simply"
 msgstr "やさしく言い直す"
 
-#: lib/ask_drive_web/live/chat_live.ex:1191
+#: lib/ask_drive_web/live/chat_live.ex:1201
 #, elixir-autogen, elixir-format
 msgid "Writing the answer again…"
 msgstr "回答を作り直しています…"
+
+#: lib/ask_drive_web/live/chat_live.ex:1493
+#, elixir-autogen, elixir-format
+msgid "Return adds a new line; send with the button"
+msgstr "改行キーで改行し、ボタンで送信します"
+
+#: lib/ask_drive_web/components/layouts.ex:277
+#, elixir-autogen, elixir-format
+msgid "The admin screens are designed for use on a PC."
+msgstr "管理画面は PC での利用を想定しています。"

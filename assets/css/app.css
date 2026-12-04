@@ -102,4 +102,31 @@
 /* Make LiveView wrapper divs transparent for layout */
 [data-phx-session], [data-phx-teleported-src] { display: contents }
 
+/* Touch-first devices (phones, tablets without a trackpad), spec F-439: same test as the
+   question box's .ChatComposer hook, so the hints and the Enter key always agree. An iPad
+   with a trackpad reports a fine pointer and is treated like a PC. */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
+@custom-variant no-touch (@media not all and (hover: none) and (pointer: coarse));
+/* A phone on its side: so little height that the chat drops the hints around the question
+   box and the header drops the signed-in name, to leave room for the conversation (F-439). */
+@custom-variant short (@media (max-height: 500px));
+
 /* This file is for your main application CSS */
+
+/* iOS Safari zooms into any text field whose text is smaller than 16px when it gets focus,
+   and the page stays zoomed afterwards. Not layered, so it wins over the text-xs / text-sm
+   utilities on every screen. */
+@media (hover: none) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* viewport-fit=cover (root layout): keep content clear of the notch and rounded corners in
+   landscape; the chat's input bar pads itself above the home indicator. */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}

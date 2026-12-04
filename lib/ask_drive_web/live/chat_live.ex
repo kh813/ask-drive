@@ -637,6 +637,7 @@ defmodule AskDriveWeb.ChatLive do
       admin_elevation_expires_at={@admin_elevation_expires_at}
       app={@app}
       apps={@apps}
+      fill
     >
       <%= if @access_locked? do %>
         <div class="min-h-[50vh] flex items-center justify-center p-4">
@@ -681,7 +682,9 @@ defmodule AskDriveWeb.ChatLive do
           </div>
         </div>
       <% else %>
-        <div class="flex flex-col h-[calc(100vh-7rem)]">
+        <%!-- Fills what the layout leaves of the visible height (Layouts.app fill), whatever
+              the banner and header take, so the question box stays on screen (spec F-439) --%>
+        <div id="chat-shell" class="flex flex-col h-full">
           <%!-- Status Bar --%>
           <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-zinc-200 dark:border-zinc-800">
             <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -713,7 +716,7 @@ defmodule AskDriveWeb.ChatLive do
                 phx-click="toggle_history"
                 aria-expanded={to_string(@history_open?)}
                 class={[
-                  "text-xs px-3 py-1.5 rounded-lg border flex items-center gap-1 transition",
+                  "text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border flex items-center gap-1 transition",
                   if(@history_open?,
                     do:
                       "border-indigo-300 bg-indigo-50 text-indigo-700 dark:border-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300",
@@ -728,7 +731,7 @@ defmodule AskDriveWeb.ChatLive do
                 <button
                   id="reset-chat-btn"
                   phx-click="reset_chat"
-                  class="text-xs px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center gap-1 transition"
+                  class="text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-300 flex items-center gap-1 transition"
                 >
                   <.icon name="hero-trash" class="w-3.5 h-3.5" /> {gettext("Reset conversation")}
                 </button>
@@ -751,7 +754,12 @@ defmodule AskDriveWeb.ChatLive do
                   {gettext("Only you can see these. Open one to read its answer again.")}
                 </p>
               </div>
-              <form id="history-search-form" phx-change="history_search" phx-submit="history_search">
+              <form
+                id="history-search-form"
+                phx-change="history_search"
+                phx-submit="history_search"
+                class="w-full sm:w-auto"
+              >
                 <input
                   type="search"
                   name="q"
@@ -760,7 +768,7 @@ defmodule AskDriveWeb.ChatLive do
                   phx-debounce="300"
                   placeholder={gettext("Search your questions")}
                   autocomplete="off"
-                  class="w-56 px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
+                  class="w-full sm:w-56 px-3 py-1.5 rounded-lg border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-950 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500 transition"
                 />
               </form>
             </div>
@@ -819,7 +827,7 @@ defmodule AskDriveWeb.ChatLive do
                   phx-value-id={entry.id}
                   data-confirm={gettext("Delete this question and its follow-ups from your history?")}
                   title={gettext("Delete")}
-                  class="shrink-0 p-1.5 rounded-lg text-zinc-400 opacity-60 group-hover:opacity-100 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
+                  class="shrink-0 p-1.5 touch:p-2.5 rounded-lg text-zinc-400 opacity-60 touch:opacity-100 group-hover:opacity-100 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/40 transition"
                 >
                   <.icon name="hero-trash" class="w-3.5 h-3.5" />
                 </button>
@@ -1224,7 +1232,7 @@ defmodule AskDriveWeb.ChatLive do
                                   phx-click="restyle"
                                   phx-value-id={msg.id}
                                   phx-value-style={style}
-                                  class="text-xs px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300 bg-white/70 dark:bg-zinc-900/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:-translate-y-px flex items-center gap-1.5 transition"
+                                  class="text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border border-indigo-200 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300 bg-white/70 dark:bg-zinc-900/60 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 hover:-translate-y-px flex items-center gap-1.5 transition"
                                 >
                                   <.icon name={restyle_icon(style)} class="w-3.5 h-3.5" />
                                   {restyle_label(style)}
@@ -1395,8 +1403,13 @@ defmodule AskDriveWeb.ChatLive do
           </script>
 
           <%!-- Bottom Input Bar: a new question (a thread of its own, F-431) --%>
-          <div class="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1.5">
-            <p :if={@messages != []} id="new-question-hint" class="text-[11px] text-zinc-500">
+          <%!-- clear of the iPhone's home indicator (viewport-fit=cover, spec F-439) --%>
+          <div class="pt-2 pb-[env(safe-area-inset-bottom)] border-t border-zinc-200 dark:border-zinc-800 space-y-1.5">
+            <p
+              :if={@messages != []}
+              id="new-question-hint"
+              class="short:hidden text-[11px] text-zinc-500"
+            >
               {gettext(
                 "This starts a new question, unrelated to the ones above. To ask more about an answer, use \"Ask a follow-up about this answer\" under it."
               )}
@@ -1409,7 +1422,7 @@ defmodule AskDriveWeb.ChatLive do
               class="flex items-end gap-2"
             >
               <div class="flex-1 relative">
-                <%!-- Enter sends, Shift+Enter adds a line (.ChatComposer) --%>
+                <%!-- Enter sends, Shift+Enter adds a line; on a touch device Return adds a line (.ChatComposer) --%>
                 <textarea
                   name="question"
                   id="chat-input"
@@ -1426,16 +1439,17 @@ defmodule AskDriveWeb.ChatLive do
                 id="stop-btn"
                 phx-click="cancel_answer"
                 title={gettext("Stop answering")}
-                class="px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-red-50 hover:border-red-300 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 text-zinc-700 dark:text-zinc-200 font-medium text-sm flex items-center gap-1.5 shadow-sm transition"
+                aria-label={gettext("Stop answering")}
+                class="px-3 sm:px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 hover:bg-red-50 hover:border-red-300 hover:text-red-700 dark:hover:bg-red-950/40 dark:hover:text-red-300 text-zinc-700 dark:text-zinc-200 font-medium text-sm flex items-center gap-1.5 shadow-sm transition"
               >
                 <.icon name="hero-stop-circle" class="w-4 h-4" />
-                <span>{gettext("Stop")}</span>
+                <span class="hidden sm:inline">{gettext("Stop")}</span>
               </button>
               <button
                 type="submit"
                 id="send-btn"
                 disabled={@loading}
-                class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
+                class="px-4 sm:px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-medium text-sm flex items-center gap-1.5 shrink-0 shadow-sm transition disabled:opacity-50"
               >
                 <.icon name="hero-plus" class="w-4 h-4" />
                 <span>{gettext("New question")}</span>
@@ -1445,8 +1459,14 @@ defmodule AskDriveWeb.ChatLive do
               // The question boxes: Enter sends, Shift+Enter starts a new line, and the box
               // grows with its text (up to its max height, then scrolls). Enter that confirms
               // an IME conversion (Japanese input) only confirms it, never sends.
+              // On a touch device (phone, tablet without a trackpad) there is no Shift+Enter, so
+              // Return always starts a new line and the button sends (spec F-439). The test is
+              // the same media query as the `touch` variant in app.css, read on each key so an
+              // iPad that gets a trackpad attached switches over.
+              const touch = window.matchMedia("(hover: none) and (pointer: coarse)")
               export default {
                 mounted() {
+                  if (touch.matches) this.el.setAttribute("enterkeyhint", "enter")
                   this.resize = () => {
                     this.el.style.height = "auto"
                     this.el.style.height = `${this.el.scrollHeight + this.el.offsetHeight - this.el.clientHeight}px`
@@ -1454,6 +1474,7 @@ defmodule AskDriveWeb.ChatLive do
                   this.el.addEventListener("input", this.resize)
                   this.el.addEventListener("keydown", e => {
                     if (e.key !== "Enter" || e.shiftKey || e.isComposing || e.keyCode === 229) return
+                    if (touch.matches) return
                     e.preventDefault()
                     const send = this.el.form.querySelector("button[type=submit]")
                     if (this.el.value.trim() === "" || (send && send.disabled)) return
@@ -1466,9 +1487,15 @@ defmodule AskDriveWeb.ChatLive do
             </script>
             <p
               id="chat-keys-hint"
-              class="hidden sm:block text-[10px] text-zinc-400 dark:text-zinc-500 text-right"
+              class="hidden sm:no-touch:block text-[10px] text-zinc-400 dark:text-zinc-500 text-right"
             >
               {gettext("Enter to send, Shift+Enter for a new line")}
+            </p>
+            <p
+              id="chat-touch-hint"
+              class="hidden touch:block short:hidden text-[10px] text-zinc-400 dark:text-zinc-500 text-right"
+            >
+              {gettext("Return adds a new line; send with the button")}
             </p>
             <p
               id="chat-disclaimer"
@@ -1517,7 +1544,7 @@ defmodule AskDriveWeb.ChatLive do
             type="submit"
             id={"followup-send-#{@thread}"}
             disabled={@loading}
-            class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
+            class="px-4 py-2 touch:py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-medium flex items-center gap-1.5 shadow-sm transition disabled:opacity-50"
           >
             <.icon name="hero-arrow-uturn-right" class="w-3.5 h-3.5" /> {gettext("Ask a follow-up")}
           </button>
@@ -1525,7 +1552,7 @@ defmodule AskDriveWeb.ChatLive do
             type="button"
             id={"followup-cancel-#{@thread}"}
             phx-click="cancel_followup"
-            class="px-3 py-2 rounded-xl text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
+            class="px-3 py-2 touch:py-2.5 rounded-xl text-xs text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
           >
             {gettext("Cancel")}
           </button>
@@ -1544,7 +1571,7 @@ defmodule AskDriveWeb.ChatLive do
             phx-value-id={@msg.id}
             aria-pressed={to_string(@msg[:solved?] == true)}
             class={[
-              "text-xs px-3 py-1.5 rounded-lg border flex items-center gap-1.5 transition",
+              "text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border flex items-center gap-1.5 transition",
               if(@msg[:solved?],
                 do:
                   "border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300",
@@ -1568,7 +1595,7 @@ defmodule AskDriveWeb.ChatLive do
             phx-click="start_followup"
             phx-value-thread={@thread}
             disabled={@loading}
-            class="text-xs px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-1.5 transition disabled:opacity-40"
+            class="text-xs px-3 py-1.5 touch:py-2.5 rounded-lg border border-indigo-200 dark:border-indigo-900 text-indigo-700 dark:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-950/40 flex items-center gap-1.5 transition disabled:opacity-40"
           >
             <.icon name="hero-arrow-uturn-right" class="w-3.5 h-3.5" /> {gettext(
               "Ask a follow-up about this answer"
