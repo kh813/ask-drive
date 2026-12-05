@@ -27,7 +27,7 @@ defmodule AskDrive.Updates do
   alias AskDrive.{Clock, Settings}
   alias AskDrive.Notify.GoogleChat
   alias AskDrive.Runtime.Mode
-  alias AskDrive.Updates.{Plan, Server}
+  alias AskDrive.Updates.{Plan, Server, Snapshot}
 
   @api "https://api.github.com/repos/kh813/ask-drive"
 
@@ -387,21 +387,36 @@ defmodule AskDrive.Updates do
   end
 
   @doc """
-  The pre-RC copy to go back to (F-1513): its manifest when it is of an older version than the
-  running one (on an RC, or on a stable version reached from one), else nil.
+  The copy before the update to go back to (F-1512, F-1513): its manifest, with `"until"`
+  (nil on an RC) added, when it is of an older version than the running one and its days
+  aren't over, else nil.
   """
-  def rollback_target do
-    case AskDrive.Updates.Snapshot.manifest() do
-      %{"version" => v} = manifest -> if Plan.compare(v, current_version()) == :lt, do: manifest
+  def rollback_target(now \\ DateTime.utc_now(), running \\ current_version()) do
+    with %{"version" => v} = manifest <- Snapshot.manifest(),
+         :lt <- Plan.compare(v, running),
+         until = Snapshot.expires_at(manifest, running),
+         true <- is_nil(until) or DateTime.compare(until, now) == :gt do
+      Map.put(manifest, "until", until && DateTime.to_iso8601(until))
+    else
       _ -> nil
     end
+  end
+
+  @doc """
+  Whether the nightly automatic update leaves `version` alone (F-1513): gone back from it (or
+  from a newer one) — a newer version it takes again.
+  """
+  def skipped?(version, setting) do
+    skip = setting && Map.get(setting, :update_skip_version)
+    is_binary(version) and is_binary(skip) and not newer?(version, skip)
   end
 
   @doc """
   What tonight's automatic update does with what `check/0` found (spec F-1504, F-1516):
   `:none`, `{:start, opts}` or `{:notice, found}`. A newer stable version comes first — also on
   an RC, whatever the RC setting; an RC is only gone to from an RC (never from a stable
-  version), with RC versions taken; never back to an older stable version.
+  version), with RC versions taken; never back to an older stable version, nor again to a
+  version gone back from (`skipped?/2`).
   """
   def nightly_action(found, setting, current \\ current_version()) do
     rc = found[:rc]
@@ -410,13 +425,15 @@ defmodule AskDrive.Updates do
       not setting.update_auto_apply ->
         :none
 
-      is_binary(found[:next]) and is_nil(found[:blocked]) ->
+      is_binary(found[:next]) and is_nil(found[:blocked]) and
+          not skipped?(found[:version], setting) ->
         {:start, to: found.next, final: found.version, route: found[:route] || []}
 
-      is_binary(found[:blocked]) ->
+      is_binary(found[:blocked]) and not skipped?(found[:version], setting) ->
         {:notice, found}
 
-      rc?(current) and setting.update_rc_enabled and is_map(rc) and is_nil(rc.blocked) ->
+      rc?(current) and setting.update_rc_enabled and is_map(rc) and is_nil(rc.blocked) and
+          not skipped?(rc.version, setting) ->
         {:start, to: rc.version, final: nil, route: [rc.version]}
 
       true ->
@@ -486,6 +503,8 @@ defmodule AskDrive.Updates do
   start while an update is under way).
   """
   def maybe_nightly(now \\ Clock.local_now()) do
+    # the copy before the last update, once its days are over (F-1512)
+    Snapshot.expire()
     setting = Settings.platform_setting()
 
     if nightly_check_due?(setting, now) and not busy?() do

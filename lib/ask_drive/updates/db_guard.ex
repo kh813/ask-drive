@@ -3,9 +3,10 @@ defmodule AskDrive.Updates.DbGuard do
   Runs at boot, before any repo starts or migrates (spec 12.9), when the server comes back
   from an RC version:
 
-    * **Going back to a stable version** (F-1513): the RC server wrote `db_restore.json` before
-      restarting into the older stable version. Every database is swapped for the pre-RC copy
-      (`AskDrive.Updates.Snapshot`), and the RC's databases are moved aside for inspection.
+    * **Going back to the version before an update** (F-1513): the server wrote
+      `db_restore.json` before restarting into the older version. Every database is swapped for
+      the copy taken before the update (`AskDrive.Updates.Snapshot`), and the databases gone
+      back from are moved aside for inspection (removed after 7 days).
     * **Moving on to a newer stable version** (F-1515): `update_pending.json` says the update
       came from an RC. Each database is tried on a copy first — the migrations' fingerprints
       (F-1514; a migration only the RC had, or one rewritten since), then this version's
@@ -29,12 +30,13 @@ defmodule AskDrive.Updates.DbGuard do
 
   @doc "The boot step: never fails the boot."
   def run(opts \\ []) do
+    Snapshot.adopt_legacy()
     ctx = context(opts)
 
     cond do
       File.exists?(Path.join(ctx.state_dir, @restore)) ->
         File.rm(Path.join(ctx.state_dir, @restore))
-        Logger.warning("Updates: going back to the pre-RC copy of the databases")
+        Logger.warning("Updates: going back to the copy of the databases before the update")
         write_result(ctx, restore(ctx, "rollback"))
 
       from_rc?(ctx) ->
@@ -87,12 +89,13 @@ defmodule AskDrive.Updates.DbGuard do
       state_dir: opts[:state_dir] || state_dir(),
       platform: opts[:platform] || Application.get_env(:ask_drive, AskDrive.Repo)[:database],
       snapshot_dir: opts[:snapshot_dir] || Snapshot.dir(),
-      quarantine_dir:
-        opts[:quarantine_dir] ||
-          Path.join(AskDrive.Backup.default_backup_dir(), "rc_quarantine"),
+      quarantine_dir: opts[:quarantine_dir] || quarantine_dir(),
       running: opts[:running] || AskDrive.version()
     }
   end
+
+  @doc "Where the databases gone back from are moved aside."
+  def quarantine_dir, do: Path.join(AskDrive.Backup.default_backup_dir(), "rc_quarantine")
 
   # the update that restarted this server came from an RC, and this is a newer stable version
   defp from_rc?(ctx) do
@@ -221,13 +224,13 @@ defmodule AskDrive.Updates.DbGuard do
   def restore(ctx, kind) do
     case Snapshot.manifest(ctx.snapshot_dir) do
       nil ->
-        Logger.error("Updates: no pre-RC copy to go back to")
+        Logger.error("Updates: no copy to go back to")
 
         %{
           "kind" => kind,
           "ok" => false,
           "restored" => false,
-          "problems" => ["RC 前のコピーがないため、DB を戻せませんでした"]
+          "problems" => ["アップデートの前の DB のコピーがないため、DB を戻せませんでした"]
         }
 
       manifest ->
@@ -256,7 +259,7 @@ defmodule AskDrive.Updates.DbGuard do
               do: slug
 
         Logger.warning(
-          "Updates: databases swapped for the pre-RC copy of v#{manifest["version"]} (#{manifest["taken_at"]}); the RC's are in #{quarantine}"
+          "Updates: databases swapped for the copy of v#{manifest["version"]} (#{manifest["taken_at"]}); the ones gone back from are in #{quarantine}"
         )
 
         %{

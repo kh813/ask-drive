@@ -182,13 +182,18 @@ defmodule AskDrive.Updates.Server do
         running = Updates.current_version()
         result = boot_result(marker, running)
         Logger.info("Updates: #{result}")
-        Updates.save_platform(Map.merge(%{update_last_result: result}, rc_off(marker, running)))
+
+        Updates.save_platform(
+          Map.merge(%{update_last_result: result}, after_rollback(marker, running))
+        )
+
+        copy_after_boot(marker, running)
         Process.send_after(self(), {:resume, marker}, resume_delay())
         # once the server is fully up and answering (F-1507)
         Process.send_after(self(), {:notify_boot, marker}, notify_delay())
 
-        # the databases went back to the pre-RC copy: apply the security changes made during
-        # the RC again, and list what to redo (F-1518)
+        # the databases went back to the copy before the update: apply the security changes
+        # made since again, and list what to redo (F-1518)
         if guard && guard["restored"],
           do: Process.send_after(self(), {:reapply, guard}, resume_delay())
 
@@ -298,17 +303,15 @@ defmodule AskDrive.Updates.Server do
   end
 
   @doc false
-  # Just before the restart, with the batch paused: a backup of every database for any update
-  # (decided 2026-12-04, F-1512 notes), and by kind — the pre-RC copy when a stable version goes
-  # to an RC (an RC going to the next RC keeps the first one), the swap asked of the next boot
-  # when going back to an older stable version, the old copy removed when a stable version
-  # goes to the next one. `{:error, message}` stops the update.
+  # Just before the restart, with the batch paused (F-1512): from a stable version, the copy
+  # of every database to go back to (replacing the last one: one copy only), which is also the
+  # backup before the update; from an RC the copy taken before the first RC stays (to go back
+  # to, and for the check of F-1515), with a backup of the RC's databases beside it; going
+  # back, the swap asked of the next boot. `{:error, message}` stops the update.
   def prepare(kind, from, by) do
-    if Application.get_env(:ask_drive, :update_prepare, true) do
-      with :ok <- backup(), do: prepare_kind(kind, from, by)
-    else
-      :ok
-    end
+    if Application.get_env(:ask_drive, :update_prepare, true),
+      do: prepare_kind(kind, from, by),
+      else: :ok
   end
 
   defp backup do
@@ -320,27 +323,21 @@ defmodule AskDrive.Updates.Server do
     e -> {:error, "アップデートの前の DB のバックアップに失敗しました（#{Exception.message(e)}）"}
   end
 
-  defp prepare_kind(:rc, from, _by) do
-    if Updates.rc?(from) do
-      :ok
-    else
-      with {:ok, _manifest} <- Snapshot.take(from), do: :ok
-    end
-  end
-
   defp prepare_kind(:rollback, _from, by) do
     if Snapshot.manifest() do
       DbGuard.request_restore(by)
       :ok
     else
-      {:error, "RC 前のコピーがないため、安定版に戻せません"}
+      {:error, "アップデートの前の DB のコピーがないため、前のバージョンに戻せません"}
     end
   end
 
-  defp prepare_kind(:stable, from, _by) do
-    # from an RC the copy stays: the next boot checks the databases against it (F-1515)
-    unless Updates.rc?(from), do: Snapshot.delete()
-    :ok
+  defp prepare_kind(_rc_or_stable, from, _by) do
+    if Updates.rc?(from) do
+      backup()
+    else
+      with {:ok, _manifest} <- Snapshot.take(from), do: :ok
+    end
   end
 
   # the update doesn't go ahead: the running server carries on as it was
@@ -409,7 +406,7 @@ defmodule AskDrive.Updates.Server do
   defp kind_label(from, to) do
     case kind(from, to) do
       :rc -> "RC 版へのアップデート"
-      :rollback -> "安定版への戻し"
+      :rollback -> "前のバージョンへの戻し"
       :stable -> "アップデート"
     end
   end
@@ -497,8 +494,12 @@ defmodule AskDrive.Updates.Server do
         "アップデート後も v#{running} のままで起動しました（#{by}）。ログ（log/update.log）を確認してください"
 
       marker["kind"] == "rollback" ->
-        "RC 版 v#{from} から安定版 v#{running} に戻しました（#{by}）。#{db_note(guard)}。" <>
-          "「RC 版のアップデートを受け取る」はオフにしました"
+        if(Updates.rc?(from),
+          do: "RC 版 v#{from} から安定版 v#{running} に戻しました",
+          else: "v#{from} から v#{running} に戻しました"
+        ) <>
+          "（#{by}）。#{db_note(guard)}。夜間の自動アップデートでは v#{from} に上げません（より新しいバージョンが出たら再開します）" <>
+          if(Updates.rc?(from), do: "。「RC 版のアップデートを受け取る」はオフにしました", else: "")
 
       Updates.rc?(running) ->
         "#{if Updates.rc?(from), do: "RC 版 v#{from}", else: "v#{from}"} から RC 版 v#{running} にアップデートしました（#{by}）"
@@ -514,14 +515,33 @@ defmodule AskDrive.Updates.Server do
     end
   end
 
-  # F-1513: back on a stable version from an RC, RC versions are no longer offered (the
-  # restored copy has the setting on, as it was turned on before the RC); turned on again to
-  # try the next one
+  # F-1513: gone back, the nightly automatic update doesn't take the version gone back from
+  # again (a newer one it does). Back on a stable version from an RC, RC versions are no
+  # longer offered either (the restored copy has the setting on, as it was turned on before
+  # the RC); turned on again to try the next one
   @doc false
-  def rc_off(marker, running) do
-    if marker["kind"] == "rollback" and running != marker["from"] and not Updates.rc?(running),
-      do: %{update_rc_enabled: false, update_rc_version: nil, update_rc_blocked: nil},
-      else: %{}
+  def after_rollback(%{"kind" => "rollback", "from" => from}, running) when running != from do
+    rc_off =
+      if Updates.rc?(from) and not Updates.rc?(running),
+        do: %{update_rc_enabled: false, update_rc_version: nil, update_rc_blocked: nil},
+        else: %{}
+
+    Map.put(rc_off, :update_skip_version, from)
+  end
+
+  def after_rollback(_marker, _running), do: %{}
+
+  # F-1512: the copy is spent once gone back to; after the update to a stable version its
+  # days start
+  defp copy_after_boot(marker, running) do
+    cond do
+      running == marker["from"] -> :ok
+      marker["kind"] == "rollback" -> Snapshot.delete()
+      Updates.rc?(running) -> :ok
+      true -> Snapshot.mark_stable()
+    end
+  rescue
+    e -> Logger.error("Updates: the copy before the update: #{Exception.message(e)}")
   end
 
   # F-1517: where the databases stand after coming back from an RC
@@ -532,7 +552,9 @@ defmodule AskDrive.Updates.Server do
         _ -> taken_at
       end
 
-    "DB は RC 版にする前（#{at}）の時点に戻りました" <>
+    from = if guard["version"], do: " v#{guard["version"]} から", else: ""
+
+    "DB は#{from}アップデートする前（#{at}）の時点に戻りました" <>
       if(guard["ok"] == false, do: "が、確かめ直しても一致しません（要確認）", else: "")
   end
 
@@ -547,7 +569,7 @@ defmodule AskDrive.Updates.Server do
     lines = fn list -> Enum.map_join(list, "\n", &"・#{&1}") end
 
     """
-    🔁 *AskDrive の DB を RC 版にする前の時点に戻したあとの処理*
+    🔁 *AskDrive の DB をアップデートの前の時点に戻したあとの処理*
     #{if report["reapplied"] == [], do: "かけ直した変更はありません。", else: "かけ直した変更:\n" <> lines.(report["reapplied"])}
     #{if report["redo"] == [], do: "", else: "やり直しが必要な変更:\n" <> lines.(report["redo"])}
     #{if report["failed"] == [], do: "", else: "⚠️ 失敗:\n" <> lines.(report["failed"])}

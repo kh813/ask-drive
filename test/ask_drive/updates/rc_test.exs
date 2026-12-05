@@ -154,6 +154,38 @@ defmodule AskDrive.Updates.RcTest do
                  "1.0.0"
                )
     end
+
+    test "not again to a version gone back from (F-1513); a newer one, yes", %{setting: s} do
+      s = Map.put(s, :update_skip_version, "2.0.0")
+      assert :none = Updates.nightly_action(found(next: "2.0.0", route: ["2.0.0"]), s, "1.0.0")
+      assert :none = Updates.nightly_action(found(blocked: "Erlang"), s, "1.0.0")
+
+      assert {:start, opts} =
+               Updates.nightly_action(
+                 found(version: "2.0.1", next: "2.0.1", route: ["2.0.1"]),
+                 s,
+                 "1.0.0"
+               )
+
+      assert opts[:to] == "2.0.1"
+
+      # gone back from an RC: not that RC again, a newer RC yes
+      s = %{s | update_skip_version: "2.0.0-rc.2"}
+
+      assert :none =
+               Updates.nightly_action(
+                 found(version: "1.0.0", rc: rc("2.0.0-rc.2")),
+                 s,
+                 "2.0.0-rc.1"
+               )
+
+      assert {:start, _} =
+               Updates.nightly_action(
+                 found(version: "1.0.0", rc: rc("2.0.0-rc.3")),
+                 s,
+                 "2.0.0-rc.1"
+               )
+    end
   end
 
   test "the update's kind: to an RC, back to a stable version, on to a stable version" do

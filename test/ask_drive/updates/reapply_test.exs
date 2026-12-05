@@ -1,6 +1,6 @@
 defmodule AskDrive.Updates.ReapplyTest do
   @moduledoc """
-  After going back to the pre-RC copy (spec F-1518): security changes made during the RC are
+  After going back to the copy before an update (spec F-1518): security changes made since are
   applied again, the rest listed to redo.
   """
   use AskDrive.DataCase, async: false
@@ -77,6 +77,7 @@ defmodule AskDrive.Updates.ReapplyTest do
        %{dir: dir} do
     # the restored platform database (the test's) and the RC's, moved aside
     seed(false)
+    insert_settings([])
 
     rc = Path.join(dir, "platform.db")
 
@@ -84,10 +85,8 @@ defmodule AskDrive.Updates.ReapplyTest do
       TempRepo.migrate()
       seed(true)
 
-      Repo.query!("INSERT INTO settings (inserted_at, updated_at) VALUES (?, ?)", [
-        @before,
-        @during
-      ])
+      # an administrator's change
+      insert_settings(allowed_domain: "example.com")
     end)
 
     report =
@@ -129,6 +128,34 @@ defmodule AskDrive.Updates.ReapplyTest do
 
     # kept for the update tab until checked
     assert Settings.platform_setting!().update_redo =~ "laptop C"
+  end
+
+  test "settings the server wrote by itself (update checks) are not a change to redo", %{dir: dir} do
+    insert_settings([])
+
+    TempRepo.with_repo(Path.join(dir, "platform.db"), fn ->
+      TempRepo.migrate()
+
+      insert_settings(
+        update_checked_at: @during,
+        update_latest_version: "1.1.0",
+        update_last_result: "v1.0.0 から v1.1.0 にアップデートしました"
+      )
+    end)
+
+    report = Reapply.run(%{"quarantine" => dir, "taken_at" => @taken_at, "version" => "1.0.0"})
+    refute Enum.join(report["redo"], "\n") =~ "設定"
+  end
+
+  defp insert_settings(values) do
+    values = [inserted_at: @before, updated_at: @during] ++ values
+    columns = Enum.map_join(values, ", ", fn {k, _} -> to_string(k) end)
+    marks = Enum.map_join(values, ", ", fn _ -> "?" end)
+
+    Repo.query!(
+      "INSERT INTO settings (#{columns}) VALUES (#{marks})",
+      Enum.map(values, fn {_, v} -> v end)
+    )
   end
 
   test "a missing RC database is reported, not raised", %{dir: dir} do

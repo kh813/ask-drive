@@ -79,6 +79,8 @@ defmodule AskDrive.Settings.Setting do
     field :update_rc_version, :string
     field :update_rc_blocked, :string
     field :update_redo, :string
+    # the version gone back from (F-1513): not taken again by the nightly automatic update
+    field :update_skip_version, :string
     # Google Chat incoming webhook for update notices (F-1507); a secret (key and token)
     field :google_chat_webhook_url, Binary
     field :maintenance_message, :string

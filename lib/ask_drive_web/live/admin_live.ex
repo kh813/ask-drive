@@ -1047,7 +1047,14 @@ defmodule AskDriveWeb.AdminLive do
   def handle_event("start_rollback", params, %{assigns: %{scope: :platform}} = socket) do
     case AskDrive.Updates.rollback_target() do
       nil ->
-        {:noreply, put_flash(socket, :error, gettext("There is no pre-RC copy to go back to."))}
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext(
+             "There is no copy of the databases to go back to (it is removed 7 days after the update)."
+           )
+         )}
 
       %{"version" => version} ->
         start_update(socket, params, to: version, route: [version])

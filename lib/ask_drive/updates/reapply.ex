@@ -1,18 +1,19 @@
 defmodule AskDrive.Updates.Reapply do
   @moduledoc """
-  After the databases went back to the pre-RC copy (spec F-1518): what changed during the RC
-  is gone with it, security changes included — a client certificate revoked during the RC
-  would be valid again, a person removed would be let in again.
+  After the databases went back to the copy taken before an update (spec F-1518): what changed
+  since is gone with it, security changes included — a client certificate revoked since would
+  be valid again, a person removed would be let in again.
 
-  The RC's platform database (moved aside by `AskDrive.Updates.DbGuard`) is compared with the
-  restored one, and
+  The platform database gone back from (moved aside by `AskDrive.Updates.DbGuard`) is compared
+  with the restored one, and
 
-    * applied again (the safe direction): certificates revoked (or deleted) during the RC are
-      revoked; people disabled or deleted are disabled; administrator rights taken away (to
-      administer AskDrive, or a desk) are taken away;
-    * listed as changes to redo: certificates issued during the RC (unusable now: issue them
-      again), desks created during the RC, settings changed and Drive authorized again during
-      the RC (in the platform database or a desk's).
+    * applied again (the safe direction): certificates revoked (or deleted) since are revoked;
+      people disabled or deleted are disabled; administrator rights taken away (to administer
+      AskDrive, or a desk) are taken away;
+    * listed as changes to redo: certificates issued since (unusable now: issue them again),
+      desks created since, settings changed and Drive authorized again since (in the platform
+      database or a desk's). Settings are compared by value, leaving out what the server
+      writes by itself (the update checks, the certificate renewal, the directory's state).
 
   The list is kept in the platform settings (`update_redo`) and shown on the update tab until
   an administrator marks it checked. A failure in one step is listed, never raised.
@@ -22,7 +23,7 @@ defmodule AskDrive.Updates.Reapply do
   alias AskDrive.{Apps, Repo}
   alias AskDrive.Updates.TempRepo
 
-  @by "RC 版の間の変更のかけ直し"
+  @by "戻したあとの変更のかけ直し"
 
   @doc """
   Compares the RC's databases in `result["quarantine"]` with the restored ones and keeps the
@@ -35,7 +36,7 @@ defmodule AskDrive.Updates.Reapply do
     {reapplied, failed1} =
       if File.exists?(rc_platform),
         do: reapply(read_rc(rc_platform)),
-        else: {[], ["RC 版の全体の DB が見つかりません（#{rc_platform}）"]}
+        else: {[], ["戻す前の全体の DB が見つかりません（#{rc_platform}）"]}
 
     {redo, failed2} = redo(dir, since, result["dropped_apps"] || [])
 
@@ -52,7 +53,7 @@ defmodule AskDrive.Updates.Reapply do
       AskDrive.Updates.save_platform(%{update_redo: Jason.encode!(report)})
     end)
 
-    Logger.info("Updates: after going back to the pre-RC copy: #{inspect(report)}")
+    Logger.info("Updates: after going back to the copy before the update: #{inspect(report)}")
     report
   end
 
@@ -186,7 +187,7 @@ defmodule AskDrive.Updates.Reapply do
       [{"全体", rc_platform} | desk_files(dir)]
       |> Enum.filter(fn {_label, path} -> File.exists?(path) end)
       |> Enum.reduce({[], []}, fn {label, path}, {lines, failed} ->
-        case attempt(fn -> {:ok, changes_in(label, path, since, label == "全体")} end) do
+        case attempt(fn -> {:ok, changes_in(label, path, since, label == "全体", dropped)} end) do
           {:ok, found} -> {lines ++ found, failed}
           {:error, message} -> {lines, failed ++ ["#{label}: 比べられませんでした（#{message}）"]}
         end
@@ -194,7 +195,7 @@ defmodule AskDrive.Updates.Reapply do
 
     desks =
       for slug <- dropped,
-          do: "RC 版の間に作った窓口「#{slug}」は消えました（DB は #{dir} に退避しています）。必要なら作り直してください"
+          do: "戻す前のバージョンで作った窓口「#{slug}」は消えました（DB は #{dir} に退避しています）。必要なら作り直してください"
 
     {desks ++ lines, failed}
   end
@@ -205,43 +206,79 @@ defmodule AskDrive.Updates.Reapply do
     end
   end
 
-  defp changes_in(label, path, since, platform?) do
-    TempRepo.with_repo(
-      path,
-      fn ->
-        certs =
-          if platform? do
-            for [serial, l] <-
-                  rows_since(
-                    "SELECT serial, label FROM client_certs WHERE replace(substr(inserted_at, 1, 19), ' ', 'T') > ?",
-                    since
-                  ),
-                do: "RC 版の間に発行した証明書「#{l || serial}」は使えなくなりました。再発行してください"
-          else
-            []
+  defp changes_in(label, path, since, platform?, dropped) do
+    {found, gone_settings} =
+      TempRepo.with_repo(
+        path,
+        fn ->
+          certs =
+            if platform? do
+              for [serial, l] <-
+                    rows_since(
+                      "SELECT serial, label FROM client_certs WHERE replace(substr(inserted_at, 1, 19), ' ', 'T') > ?",
+                      since
+                    ),
+                  do: "戻す前のバージョンで発行した証明書「#{l || serial}」は使えなくなりました。再発行してください"
+            else
+              []
+            end
+
+          drive =
+            if table?("google_accounts") and
+                 rows_since(
+                   "SELECT 1 FROM google_accounts WHERE replace(substr(updated_at, 1, 19), ' ', 'T') > ?",
+                   since
+                 ) != [],
+               do: ["#{label}の Drive の認証はコピーを取った時点に戻りました。同期に失敗する場合は認証し直してください"],
+               else: []
+
+          {certs ++ drive, settings_values()}
+        end,
+        journal: :wal
+      )
+
+    settings =
+      if settings_changed?(label, gone_settings, dropped),
+        do: ["#{label}の設定の、戻す前のバージョンでの変更は元に戻りました。必要ならやり直してください"],
+        else: []
+
+    settings ++ found
+  end
+
+  # written by the server itself, not by an administrator
+  @own_columns ~w(id inserted_at updated_at acme_checked_at acme_last_ok acme_last_result)
+  @own_prefixes ~w(update_ ldap_directory_)
+
+  defp settings_values do
+    case Repo.query!("SELECT * FROM settings ORDER BY id LIMIT 1") do
+      %{columns: columns, rows: [row]} ->
+        Enum.zip(columns, row)
+        |> Enum.reject(fn {c, _} ->
+          c in @own_columns or String.starts_with?(c, @own_prefixes)
+        end)
+        |> Map.new()
+
+      _ ->
+        %{}
+    end
+  end
+
+  # the settings gone back from against the restored ones (the columns both have)
+  defp settings_changed?(label, gone, dropped) do
+    restored =
+      case label do
+        "全体" ->
+          Apps.platform(&settings_values/0)
+
+        "窓口 " <> slug ->
+          case !(slug in dropped) && Enum.find(Apps.list(), &(&1.slug == slug)) do
+            %{} = app -> Apps.with_app(app, &settings_values/0)
+            _ -> nil
           end
+      end
 
-        settings =
-          if rows_since(
-               "SELECT 1 FROM settings WHERE replace(substr(updated_at, 1, 19), ' ', 'T') > ?",
-               since
-             ) != [],
-             do: ["#{label}の設定の、RC 版の間の変更は元に戻りました。必要ならやり直してください"],
-             else: []
-
-        drive =
-          if table?("google_accounts") and
-               rows_since(
-                 "SELECT 1 FROM google_accounts WHERE replace(substr(updated_at, 1, 19), ' ', 'T') > ?",
-                 since
-               ) != [],
-             do: ["#{label}の Drive の認証は RC 版より前に戻りました。同期に失敗する場合は認証し直してください"],
-             else: []
-
-        certs ++ settings ++ drive
-      end,
-      journal: :wal
-    )
+    restored != nil and
+      Enum.any?(gone, fn {c, v} -> Map.has_key?(restored, c) and restored[c] != v end)
   end
 
   defp rows_since(sql, since), do: Repo.query!(sql, [since]).rows

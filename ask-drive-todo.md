@@ -284,16 +284,16 @@ mix hex.audit
 
 仕様書 3.6 / 6.8 / 8.3〜8.6 節に対応。**既定値は変えない**（`ollama` + `bge-m3` + 1024 次元）。
 
-- [ ] 14-1 マイグレーション: `settings` にプロバイダ設定列を追加（`llm_provider` / `embed_provider` / `embedding_dim` / `llm_max_tokens` / `llm_temperature` / `ollama_host` / 各 `*_api_key`（暗号化）/ 各 `*_base_url`）
-- [ ] 14-2 `AskDrive.LLM.Provider` ビヘイビアを定義する（`generate/3` `embed/3` `list_models/1` `health/1` `local?/0` `supports_embedding?/0`）
-- [ ] 14-3 既存の `AskDrive.LLM.Ollama` をビヘイビア実装に整え、`base_url` を opts で受け取れるようにする
-- [ ] 14-4 `AskDrive.LLM.Providers.OpenAI` と `.LMStudio`（OpenAI 互換。`max_completion_tokens` と `max_tokens` の差、`dimensions` の送出条件に注意）
-- [ ] 14-5 `AskDrive.LLM.Providers.Anthropic`（`x-api-key` / `anthropic-version` / `max_tokens` 必須 / `content[].text` 連結。埋め込み非対応を `supports_embedding?/0` で表明）
-- [ ] 14-6 `AskDrive.LLM.Providers.Gemini`（`:generateContent` / `:batchEmbedContents`、`x-goog-api-key` ヘッダ、`outputDimensionality`）
-- [ ] 14-7 `AskDrive.LLM` ファサード（設定からプロバイダ・資格情報を解決、環境変数フォールバック、429/5xx の指数バックオフ、エラー分類）。全呼び出し元（`Answering` / `Generate.*` / `Batch.*` / `Runtime.Mode`）を差し替える
-- [ ] 14-8 `Runtime.Mode` と `HealthCheck` をプロバイダ対応にする（R-106 / R-107: リモートなら相による生成封鎖とモデル常駐制御を行わない）
-- [ ] 14-9 `AdminLive` 設定画面に LLM プロバイダ区画を追加（プロバイダ選択、モデル、API キー（末尾4文字のみ表示・空欄なら既存値維持）、接続テスト、`embedding_dim` 変更時の再インデックス確認）
-- [ ] 14-10 **ビルドゲート**
+- [x] 14-1 マイグレーション: `settings` にプロバイダ設定列を追加（`llm_provider` / `embed_provider` / `embedding_dim` / `llm_max_tokens` / `llm_temperature` / `ollama_host` / 各 `*_api_key`（暗号化）/ 各 `*_base_url`）
+- [x] 14-2 `AskDrive.LLM.Provider` ビヘイビアを定義する（`generate/3` `embed/3` `list_models/1` `health/1` `local?/0` `supports_embedding?/0`）
+- [x] 14-3 既存の `AskDrive.LLM.Ollama` をビヘイビア実装に整え、`base_url` を opts で受け取れるようにする
+- [x] 14-4 `AskDrive.LLM.Providers.OpenAI` と `.LMStudio`（OpenAI 互換。`max_completion_tokens` と `max_tokens` の差、`dimensions` の送出条件に注意）
+- [x] 14-5 `AskDrive.LLM.Providers.Anthropic`（`x-api-key` / `anthropic-version` / `max_tokens` 必須 / `content[].text` 連結。埋め込み非対応を `supports_embedding?/0` で表明）
+- [x] 14-6 `AskDrive.LLM.Providers.Gemini`（`:generateContent` / `:batchEmbedContents`、`x-goog-api-key` ヘッダ、`outputDimensionality`）
+- [x] 14-7 `AskDrive.LLM` ファサード（設定からプロバイダ・資格情報を解決、環境変数フォールバック、429/5xx の指数バックオフ、エラー分類）。全呼び出し元（`Answering` / `Generate.*` / `Batch.*` / `Runtime.Mode`）を差し替える
+- [x] 14-8 `Runtime.Mode` と `HealthCheck` をプロバイダ対応にする（R-106 / R-107: リモートなら相による生成封鎖とモデル常駐制御を行わない）
+- [x] 14-9 `AdminLive` 設定画面に LLM プロバイダ区画を追加（プロバイダ選択、モデル、API キー（末尾4文字のみ表示・空欄なら既存値維持）、接続テスト、`embedding_dim` 変更時の再インデックス確認）
+- [x] 14-10 **ビルドゲート**
 
 **完了条件**: 設定画面で生成プロバイダを Claude API に切り替え、埋め込みを Ollama のまま維持した状態で夜間バッチが完走する。API キーが DB 上で平文でないことを確認する。
 
@@ -303,15 +303,15 @@ mix hex.audit
 
 仕様書 6.9 / 9.6 節に対応。**常時の管理者ロールは作らない。** 全員が一般ユーザーとしてログインし、管理者パスワードでセッション単位に昇格する（sudo 方式）。
 
-- [ ] 15-1 マイグレーション: `users`（`email` unique / `name` / `picture_url` / `admin_eligible` / `status` / `last_login_at` / `last_elevated_at`）と `admin_elevation_logs`（`user_id` は `ON DELETE SET NULL`、`email` を非正規化保持）
-- [ ] 15-2 マイグレーション: `settings` に `admin_password_hash` / `admin_session_minutes` / `admin_max_attempts` / `admin_lockout_minutes` を追加
-- [ ] 15-3 `AskDrive.Accounts.AdminAccess`: PBKDF2-HMAC-SHA512 でのハッシュ生成と定数時間照合、ロックアウト判定、監査ログ書き込み（N-613 / N-614 / N-615）
-- [ ] 15-4 `AskDrive.Accounts` の利用者関数（`upsert_from_oauth/1`、`list_users/0`、`set_admin_eligible/3`、`update_status/3`、最後の昇格可能アカウントを保護する検証）
-- [ ] 15-5 `AuthController` を 2 フロー対応にする（`flow=login` は `openid email profile`、`flow=drive` は `drive.readonly`。コールバック URI は共用し、セッションの `oauth_flow` で判別）
-- [ ] 15-6 `AskDriveWeb.UserAuth`（`fetch_current_user/2`、`require_authenticated_user/2`、`require_admin_session/2`、`log_in_user/3`、`log_out_user/1`、昇格状態の保持と期限切れ判定、ログイン時・昇格時のセッション ID 再生成）
-- [ ] 15-7 `/login`・`/logout`・`/admin/elevate`（パスワード入力と初回設定）・`/admin/release`（降格）と、LiveView 用 `on_mount` フック（`:mount_current_user` / `:require_authenticated` / `:require_admin_session`）、ルータの `live_session` 分離
-- [ ] 15-8 ロール決定ロジック（`ASK_DRIVE_ADMIN_EMAILS` は毎回 `admin_eligible` を再付与、昇格可能が 0 件なら初回ログイン者に付与）と `mix ask_drive.grant_admin <email>` / `mix ask_drive.set_admin_password`
-- [ ] 15-9 `ChatLive` の更新（ログイン中ユーザー表示、昇格中バッジと残り時間、昇格・解除の導線、外部 API 利用時の送信先表示）
+- [x] 15-1 マイグレーション: `users`（`email` unique / `name` / `picture_url` / `admin_eligible` / `status` / `last_login_at` / `last_elevated_at`）と `admin_elevation_logs`（`user_id` は `ON DELETE SET NULL`、`email` を非正規化保持）
+- [x] 15-2 マイグレーション: `settings` に `admin_password_hash` / `admin_session_minutes` / `admin_max_attempts` / `admin_lockout_minutes` を追加
+- [x] 15-3 `AskDrive.Accounts.AdminAccess`: PBKDF2-HMAC-SHA512 でのハッシュ生成と定数時間照合、ロックアウト判定、監査ログ書き込み（N-613 / N-614 / N-615）
+- [x] 15-4 `AskDrive.Accounts` の利用者関数（`upsert_from_oauth/1`、`list_users/0`、`set_admin_eligible/3`、`update_status/3`、最後の昇格可能アカウントを保護する検証）
+- [x] 15-5 `AuthController` を 2 フロー対応にする（`flow=login` は `openid email profile`、`flow=drive` は `drive.readonly`。コールバック URI は共用し、セッションの `oauth_flow` で判別）
+- [x] 15-6 `AskDriveWeb.UserAuth`（`fetch_current_user/2`、`require_authenticated_user/2`、`require_admin_session/2`、`log_in_user/3`、`log_out_user/1`、昇格状態の保持と期限切れ判定、ログイン時・昇格時のセッション ID 再生成）
+- [x] 15-7 `/login`・`/logout`・`/admin/elevate`（パスワード入力と初回設定）・`/admin/release`（降格）と、LiveView 用 `on_mount` フック（`:mount_current_user` / `:require_authenticated` / `:require_admin_session`）、ルータの `live_session` 分離
+- [x] 15-8 ロール決定ロジック（`ASK_DRIVE_ADMIN_EMAILS` は毎回 `admin_eligible` を再付与、昇格可能が 0 件なら初回ログイン者に付与）と `mix ask_drive.grant_admin <email>` / `mix ask_drive.set_admin_password`
+- [x] 15-9 `ChatLive` の更新（ログイン中ユーザー表示、昇格中バッジと残り時間、昇格・解除の導線、外部 API 利用時の送信先表示）
 - [x] 15-10 `AdminLive` に「ユーザー管理」「昇格履歴」「管理者パスワード変更」を追加。`scripts/initial-setup.sh` に昇格可能アカウントと管理者パスワードの対話入力を追加。**ビルドゲート**（※ 管理者パスワードは v0.1.7 で廃止。Phase 38）
 
 **完了条件**: 一般ユーザーでログインすると `/admin` に到達できない。昇格可能アカウントはパスワード入力で管理画面に入れ、その成功・失敗が昇格履歴に残る。制限時間の経過で自動的に降格する。
@@ -518,6 +518,26 @@ mix hex.audit
 - [x] 30-6 単体・LiveView テスト作成と **ビルドゲート**
 - [x] 30-7 インデックス対象データ（ファイル形式別・文書個別）のトークン効率・密度（Tokens/KB）・有効テキスト比率分析および改善アドバイス表示（仕様 14.6）
 
+## Phase 42 — すべてのアップデートで前のバージョンに戻せるように 【v0.2.27 で実装予定（42-8 の開発環境での確認は未）】
+
+仕様書 12.9 節（F-1512、F-1513、F-1516、F-1518）。v0.2.26 までは、RC 前のコピーが安定版になったあとも次の安定版どうしのアップデートまで残り、「安定版に戻す」が出続けていた。また、安定版どうしのアップデートでは画面から戻せず、別に取る `priv/backups` のバックアップは手で戻すためのものだった。
+
+**方針（2026-12-06 決定）**
+
+- 安定版からのアップデートのたびに DB のコピー（`priv/backups/pre_update/`）を取る。**コピーは 1 つだけ**（次のアップデートで置き換え、2 世代前は残らない）。このコピーがアップデート前のバックアップを兼ねる（二重に取らない）。
+- アップデートから 7 日間は画面から前のバージョンに戻せる。7 日たったらコピーを自動で削除し、ボタンも消す。RC 版で稼働中は期限なし。
+- 戻したバージョンには夜間の自動アップデートで上げ直さない（より新しいバージョンが出たら再開。手動では上げられる）。
+
+- [x] 42-1 コピーを安定版からのすべてのアップデートで取る（RC 版からは取り直さず、RC 版の DB を `priv/backups` にバックアップ）。`pre_rc/` からの移し替え（起動時、何度実行してもよい）
+- [x] 42-2 保持の期限: 安定版で起動した時点を目録に記録（`stable_since`）、7 日で削除（毎分の時計の処理）。退避した DB（`rc_quarantine/`）も 7 日で削除。戻したらコピーを削除
+- [x] 42-3 「vX.Y.Z に戻す」を安定版どうしでも出す。いつまで戻せるかを表示
+- [x] 42-4 戻したバージョンを夜間の自動アップデートから外す（全体設定 `update_skip_version`、画面に表示）
+- [x] 42-5 前回の結果・Google Chat・「やり直しが必要な変更」の文言を、RC 版に限らない言い方に
+- [x] 42-6 F-1518 の設定の比べ方を値で（サーバーが自分で書く列は外す）。v0.2.26 まで、アップデートの確認の記録だけで毎回「設定の変更は元に戻りました」と出ていた
+- [x] 42-7 ドキュメント（仕様書 12.9 節、README の「前のバージョンに戻す」）
+- [ ] 42-8 開発環境での確認: 安定版 → 安定版のあと「戻す」が出て期限が表示されること、戻せること、戻した晩に自動で上げ直さないこと。v0.2.26 からのアップデートではコピーがない（古いコードが取らない）ため、確認は v0.2.27 から次のバージョンへのアップデートで
+- [x] 42-9 **ビルドゲート**（`mix precommit` と `mix test` の全件）
+
 ## Phase 41 — RC 版と安定版の切り替え 【v0.2.23 で実装（41-17 の開発環境での通しの確認は未）】
 
 仕様書 12.9 節（F-1508〜F-1518）に対応。**Phase 40（アップデートできる元のバージョンの下限）を先に入れる**（`release.json` とタグ指定のアップデートを使うため）。新しいバージョンをまず開発環境に RC 版（`vX.Y.Z-rc.N`）として入れて確かめ、問題がなければ安定版（`vX.Y.Z`）として出す。全体管理の「AskDrive のアップデート」に設定「RC 版のアップデートを受け取る」（既定オフ）を置く。
@@ -560,7 +580,8 @@ mix hex.audit
 - [x] 41-16 テスト: バージョンの比較（`rc.1 < rc.2 < 正式`、`rc.10 > rc.2`）、RC 版の取得、「アップデートの経路」の表の全行（設定のオン・オフ、手動・自動）、指紋の照合（追加・書き換え・RC 版にしかないマイグレーション）、セキュリティ上の変更のかけ直し（RC 版の間に失効させた証明書が差し替えのあとも失効したままか）、スキーマの比較、差し替えの一連の流れ（一時ディレクトリの DB で）、夜間の自動アップデートが安定版から RC 版に上げないこと、LiveView のボタンの表示条件（`rc_test.exs`・`db_guard_test.exs`・`reapply_test.exs`・`prepare_test.exs`・`admin_update_test.exs`）
 - [ ] 41-17 開発環境での通しの確認: 安定版 → `rc.1` → `rc.2` → 安定版（自動・差し替えなし）、`rc.1` → 安定版（マイグレーションを書き換えた場合に差し替えが起きる）、`rc.1` → 「安定版に戻す」、RC 版で稼働中に設定をオフにして安定版へ
   - 2026-12-04 テストサーバー: v0.2.23 → `v0.2.24-rc.1`（RC 前のコピー、画面）→「安定版に戻す」で v0.2.23 は確認済み。戻したあと設定がオンのまま残ったため、v0.2.24 で自動でオフにするよう変更（F-1513）。残り: RC 版から安定版への進行（差し替えの有無）、RC 版で設定をオフにして安定版へ
-  - 2026-12-05 テストサーバー: `v0.2.25-rc.1` → v0.2.25 で、マイグレーションは同じなのに「DB は RC 版にする前の時点に戻りましたが、確かめ直しても一致しません（要確認）」。原因は F-1515 のスキーマの比較が `CREATE TABLE` の文面で比べていたこと: v0.2.0 より前の履歴でタイムスタンプより後に当てたマイグレーション（`20260929115428_add_access_password...`）があり、古くから使っている DB では settings の列の並び順が新しい DB と違う（開発用の DB で再現）。列を名前順にした中身で比べるよう修正（`TempRepo.schema/0`）。残り: 修正版で RC 版 → 安定版をもう一度（差し替えなしで「DB はそのまま使える」になること）、RC 版で設定をオフにして安定版へ
+  - 2026-12-05 テストサーバー: `v0.2.25-rc.1` → v0.2.25 で、マイグレーションは同じなのに「DB は RC 版にする前の時点に戻りましたが、確かめ直しても一致しません（要確認）」。原因は F-1515 のスキーマの比較が `CREATE TABLE` の文面で比べていたこと: v0.2.0 より前の履歴でタイムスタンプより後に当てたマイグレーション（`20260929115428_add_access_password...`）があり、古くから使っている DB では settings の列の並び順が新しい DB と違う（開発用の DB で再現）。列を名前順にした中身で比べるよう修正（`TempRepo.schema/0`）。修正は v0.2.26 で出した。
+  - 2026-12-05 テストサーバー: v0.2.25 → `v0.2.26-rc.1` → v0.2.26 で「DB はそのまま使えることを確かめました」（差し替えなし）を確認。残り: RC 版で設定をオフにして安定版へ、`rc.1` → `rc.2` → 安定版（次に RC 版を出すときに）
 - [x] 41-18 ドキュメント: 仕様書 12.9 節の【計画中・未実装】を外し、12.4 節・12.8 節（F-1501 / F-1504 の記述）を合わせて直す。README の「管理画面からのアップデート」（設定・RC 版・安定版に戻す・戻したときに失うデータ）と `./app.sh update` の説明。リリース手順（RC 版のタグの付け方）。`docs/FAQ.md` は全体管理の操作のため原則不要
 - [x] 41-19 **ビルドゲート**（`mix precommit` と `mix test` の全件）
 

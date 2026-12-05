@@ -176,23 +176,65 @@ defmodule AskDriveWeb.AdminUpdateTest do
       assert AskDrive.Updates.status().phase == :idle
     end
 
-    test "with a pre-RC copy of an older version: going back to it (F-1513)", %{
-      conn: conn,
-      pre_rc: dir
-    } do
+    test "with the copy before an update of an older version: going back to it, for 7 days (F-1512, F-1513)",
+         %{conn: conn, pre_rc: dir} do
       File.mkdir_p!(dir)
 
-      File.write!(
-        Path.join(dir, "manifest.json"),
-        Jason.encode!(%{"version" => "0.0.1", "taken_at" => "2026-12-01T01:32:00Z"})
-      )
+      manifest = fn days_ago ->
+        since = DateTime.add(DateTime.utc_now(), -days_ago * 86_400) |> DateTime.to_iso8601()
 
+        File.write!(
+          Path.join(dir, "manifest.json"),
+          Jason.encode!(%{
+            "version" => "0.0.1",
+            "taken_at" => "2026-12-01T01:32:00Z",
+            "stable_since" => since
+          })
+        )
+      end
+
+      # its 7 days are over (on an RC build of AskDrive, the copy is kept: no days)
+      manifest.(8)
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+
+      if AskDrive.Updates.rc?() do
+        assert has_element?(view, "#rollback-form")
+        refute has_element?(view, "#rollback-until")
+      else
+        refute has_element?(view, "#rollback-form")
+      end
+
+      manifest.(1)
       {:ok, view, _html} = live(conn, "/admin?tab=update")
       assert has_element?(view, "#start-rollback-btn", "v0.0.1")
+      assert has_element?(view, "#rollback-until") == not AskDrive.Updates.rc?()
 
       view |> form("#rollback-form") |> render_submit()
       assert_receive :restarted, 5_000
       assert AskDrive.Updates.status().to == "0.0.1"
+    end
+
+    test "gone back from a version: the nightly update leaves it, “Update now” still can (F-1513)",
+         %{conn: conn} do
+      AskDrive.Updates.save_platform(%{
+        update_skip_version: "99.0.0",
+        update_latest_version: "99.0.0",
+        update_next_version: "99.0.0",
+        update_blocked: nil
+      })
+
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      assert has_element?(view, "#update-skip-note", "v99.0.0")
+      assert has_element?(view, "#start-update-btn:not([disabled])")
+
+      # a newer version: no note
+      AskDrive.Updates.save_platform(%{
+        update_latest_version: "99.0.1",
+        update_next_version: "99.0.1"
+      })
+
+      {:ok, view, _html} = live(conn, "/admin?tab=update")
+      refute has_element?(view, "#update-skip-note")
     end
 
     test "after going back: what was applied again and what to redo, until checked (F-1518)",

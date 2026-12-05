@@ -41,7 +41,7 @@ config :ask_drive,
   # nor a backup / pre-RC copy of the test database before a test's "restart" (spec 12.9);
   # the copy and the swap are tested on databases of their own
   update_prepare: false,
-  pre_rc_dir: Path.join(System.tmp_dir!(), "askdrive_test_pre_rc")
+  update_copy_dir: Path.join(System.tmp_dir!(), "askdrive_test_update_copy")
 
 # Don't try to pull Ollama models from a test run.
 config :ask_drive, auto_pull_models: false

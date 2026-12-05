@@ -1,13 +1,15 @@
 defmodule AskDrive.Updates.Snapshot do
   @moduledoc """
-  The pre-RC copy (spec F-1512): every database (the platform's and each desk's), copied with
-  `VACUUM INTO` just before a stable version restarts into an RC version, with a manifest —
-  the stable version to go back to, when, the desks and their files, and the migrations'
-  fingerprints (F-1514).
+  The copy before an update (spec F-1512): every database (the platform's and each desk's),
+  copied with `VACUUM INTO` just before a stable version restarts into another version (a
+  newer stable one or an RC), with a manifest — the version to go back to, when, the desks and
+  their files, and the migrations' fingerprints (F-1514). It is what "go back" restores
+  (F-1513) and what a stable version reached from an RC checks the databases against (F-1515).
 
-  It lives apart from the daily backups (`priv/backups/pre_rc/`, not removed after 7 days).
-  Going from one RC to the next keeps the first copy; it is removed when a stable version
-  updates to another stable version (by then the RC is left behind for good).
+  One copy only (`priv/backups/pre_update/`): the next update from a stable version replaces
+  it. Going from an RC (to the next RC or to a stable version) keeps it: it is the copy taken
+  before the first RC. On a stable version it is kept for 7 days after the update, then
+  removed (`expire/1`); on an RC it is kept as long as the RC runs.
   """
   require Logger
 
@@ -15,11 +17,49 @@ defmodule AskDrive.Updates.Snapshot do
   alias AskDrive.Updates.Digests
 
   @manifest "manifest.json"
+  # days a copy is kept after the update to a stable version (F-1512)
+  @keep_days 7
+
+  @doc "Days the copy is kept on a stable version."
+  def keep_days, do: @keep_days
 
   @doc "Where the copy is kept."
   def dir do
-    Application.get_env(:ask_drive, :pre_rc_dir) ||
-      Path.join(Backup.default_backup_dir(), "pre_rc")
+    Application.get_env(:ask_drive, :update_copy_dir) ||
+      Path.join(Backup.default_backup_dir(), "pre_update")
+  end
+
+  # up to v0.2.26 only an RC took a copy, kept in pre_rc/
+  defp legacy_dir do
+    if Application.get_env(:ask_drive, :update_copy_dir),
+      do: nil,
+      else: Path.join(Backup.default_backup_dir(), "pre_rc")
+  end
+
+  @doc """
+  At boot, before anything reads it: a copy left in `pre_rc/` by v0.2.26 or older (an RC
+  taken from it) moves to `dir/0`. Safe to run any number of times; keep it until
+  `min_upgrade_from` is past v0.2.26.
+  """
+  def adopt_legacy do
+    legacy = legacy_dir()
+
+    cond do
+      is_nil(legacy) or not File.dir?(legacy) ->
+        :ok
+
+      File.exists?(dir()) ->
+        File.rm_rf(legacy)
+        :ok
+
+      true ->
+        File.mkdir_p!(Path.dirname(dir()))
+        File.rename!(legacy, dir())
+        Logger.info("Updates: the pre-RC copy moved to #{dir()}")
+        :ok
+    end
+  rescue
+    e -> Logger.error("Updates: could not move the pre-RC copy: #{Exception.message(e)}")
   end
 
   @doc "The copy's manifest, or nil when there is no (complete) copy."
@@ -33,9 +73,9 @@ defmodule AskDrive.Updates.Snapshot do
   end
 
   @doc """
-  Takes the copy for going from stable `version` to an RC: `{:ok, manifest}` or
-  `{:error, message}` (not enough disk space, or a copy failed — then the RC isn't installed).
-  A copy left from an earlier RC is replaced.
+  Takes the copy before updating from stable `version`: `{:ok, manifest}` or
+  `{:error, message}` (not enough disk space, or a copy failed — then the update doesn't go
+  ahead). The copy left from an earlier update is replaced.
   """
   def take(version, dir \\ dir()) do
     tmp = dir <> ".tmp"
@@ -56,7 +96,8 @@ defmodule AskDrive.Updates.Snapshot do
       File.write!(Path.join(tmp, @manifest), Jason.encode_to_iodata!(manifest, pretty: true))
       File.rm_rf!(dir)
       File.rename!(tmp, dir)
-      Logger.info("Updates: pre-RC copy of v#{version} taken (#{length(apps) + 1} databases)")
+      if legacy = legacy_dir(), do: File.rm_rf(legacy)
+      Logger.info("Updates: copy of v#{version} taken (#{length(apps) + 1} databases)")
       {:ok, manifest}
     else
       {:error, message} ->
@@ -66,14 +107,85 @@ defmodule AskDrive.Updates.Snapshot do
   rescue
     e ->
       File.rm_rf(dir <> ".tmp")
-      {:error, "RC 前のコピーを取れませんでした（#{Exception.message(e)}）"}
+      {:error, "アップデートの前の DB のコピーを取れませんでした（#{Exception.message(e)}）"}
   end
 
   @doc "Removes the copy."
   def delete(dir \\ dir()) do
-    if File.exists?(dir), do: Logger.info("Updates: pre-RC copy removed")
+    if File.exists?(dir), do: Logger.info("Updates: the copy before the update removed")
     File.rm_rf!(dir)
     :ok
+  end
+
+  @doc """
+  After the update to a stable version: notes when it came (the #{@keep_days} days are counted
+  from then). Once only: a later boot doesn't move it.
+  """
+  def mark_stable(now \\ DateTime.utc_now(), dir \\ dir()) do
+    case manifest(dir) do
+      %{"stable_since" => _} ->
+        :ok
+
+      %{} = manifest ->
+        stamp = now |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+        write_manifest(dir, Map.put(manifest, "stable_since", stamp))
+
+      nil ->
+        :ok
+    end
+  end
+
+  @doc """
+  Until when `manifest` can be gone back to: #{@keep_days} days after the update to a stable
+  version (or after the copy, when that isn't noted), or nil on an RC (kept while it runs).
+  """
+  def expires_at(manifest, running \\ AskDrive.Updates.current_version()) do
+    if AskDrive.Updates.rc?(running) do
+      nil
+    else
+      case DateTime.from_iso8601(manifest["stable_since"] || manifest["taken_at"] || "") do
+        {:ok, at, _} -> DateTime.add(at, @keep_days * 86_400)
+        _ -> DateTime.utc_now()
+      end
+    end
+  end
+
+  @doc """
+  Removes the copy once its #{@keep_days} days are over, and the databases moved aside by
+  a "go back" (`quarantine_dir`) after as long. Called every minute by the clock.
+  """
+  def expire(
+        now \\ DateTime.utc_now(),
+        dir \\ dir(),
+        quarantine_dir \\ nil,
+        running \\ AskDrive.Updates.current_version()
+      ) do
+    with %{} = manifest <- manifest(dir),
+         %DateTime{} = until <- expires_at(manifest, running),
+         :lt <- DateTime.compare(until, now) do
+      Logger.info("Updates: the copy of v#{manifest["version"]} is #{@keep_days} days old")
+      delete(dir)
+    end
+
+    expire_quarantine(now, quarantine_dir || AskDrive.Updates.DbGuard.quarantine_dir())
+    :ok
+  rescue
+    e -> Logger.error("Updates: could not remove an old copy: #{Exception.message(e)}")
+  end
+
+  defp expire_quarantine(now, root) do
+    cutoff = DateTime.to_unix(now) - @keep_days * 86_400
+
+    for sub <- Path.wildcard(Path.join(root, "*")),
+        {:ok, %{mtime: mtime}} <- [File.stat(sub, time: :posix)],
+        mtime < cutoff do
+      Logger.info("Updates: removing #{sub} (#{@keep_days} days old)")
+      File.rm_rf(sub)
+    end
+  end
+
+  defp write_manifest(dir, manifest) do
+    File.write!(Path.join(dir, @manifest), Jason.encode_to_iodata!(manifest, pretty: true))
   end
 
   defp copy_platform(tmp) do
@@ -121,7 +233,7 @@ defmodule AskDrive.Updates.Snapshot do
         :ok
 
       free ->
-        {:error, "空き容量が足りないため RC 前のコピーを取れません（必要 #{mb(needed)} MB、空き #{mb(free)} MB）"}
+        {:error, "空き容量が足りないため、アップデートの前の DB のコピーを取れません（必要 #{mb(needed)} MB、空き #{mb(free)} MB）"}
     end
   end
 

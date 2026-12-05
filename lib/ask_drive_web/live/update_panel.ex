@@ -57,7 +57,7 @@ defmodule AskDriveWeb.UpdatePanel do
         </div>
       </div>
 
-      <%!-- F-1518: after going back to the pre-RC copy --%>
+      <%!-- F-1518: after going back to the copy before an update --%>
       <div
         :if={@redo}
         id="update-redo"
@@ -66,7 +66,7 @@ defmodule AskDriveWeb.UpdatePanel do
         <div class="flex flex-wrap items-start justify-between gap-3">
           <h2 class="font-bold text-sm text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <.icon name="hero-arrow-uturn-left" class="w-5 h-5 text-amber-600" />
-            {gettext("The databases went back to before the RC (%{time})",
+            {gettext("The databases went back to the copy taken at %{time}",
               time: format_time(@redo["taken_at"])
             )}
           </h2>
@@ -81,7 +81,7 @@ defmodule AskDriveWeb.UpdatePanel do
         </div>
         <div :if={@redo["reapplied"] != []} id="update-redo-reapplied">
           <p class="font-medium text-zinc-700 dark:text-zinc-300">
-            {gettext("Security changes made during the RC, applied again:")}
+            {gettext("Security changes made since the copy, applied again:")}
           </p>
           <ul class="list-disc pl-5 text-zinc-600 dark:text-zinc-400">
             <li :for={line <- @redo["reapplied"]}>{line}</li>
@@ -104,7 +104,7 @@ defmodule AskDriveWeb.UpdatePanel do
           </ul>
         </div>
         <p :if={@redo["reapplied"] == [] and @redo["redo"] == [] and @redo["failed"] == []}>
-          {gettext("Nothing made during the RC needs to be applied again or redone.")}
+          {gettext("Nothing made since the copy needs to be applied again or redone.")}
         </p>
       </div>
       <%!-- Versions --%>
@@ -289,6 +289,17 @@ defmodule AskDriveWeb.UpdatePanel do
             >
               {gettext("Check for the latest version with “Check now” to be able to update.")}
             </span>
+            <%!-- F-1513: gone back from this version --%>
+            <span
+              :if={@available && AskDrive.Updates.skipped?(@available, @setting)}
+              id="update-skip-note"
+              class="block text-xs text-amber-700 dark:text-amber-300 leading-relaxed"
+            >
+              {gettext(
+                "Gone back from v%{version}: the nightly automatic update doesn't take it again (it resumes with a newer version). “Update now” still can.",
+                version: @setting.update_skip_version
+              )}
+            </span>
           </div>
           <fieldset class="flex-1 min-w-0 space-y-1.5 text-xs text-zinc-700 dark:text-zinc-300">
             <legend class="font-medium text-zinc-800 dark:text-zinc-200 mb-1">
@@ -375,7 +386,8 @@ defmodule AskDriveWeb.UpdatePanel do
             </form>
           </div>
 
-          <%!-- F-1513: back to the stable version the pre-RC copy was taken on --%>
+          <%!-- F-1513: back to the version the copy before the update was taken on, for 7 days
+               (as long as an RC runs) --%>
           <form
             :if={@rollback && !@active?}
             id="rollback-form"
@@ -385,17 +397,23 @@ defmodule AskDriveWeb.UpdatePanel do
             <input type="hidden" name="wait" value="boundary" />
             <p class="text-zinc-600 dark:text-zinc-400">
               {gettext(
-                "Go back to stable v%{version}: the databases are restored to the copy taken at %{time}, before the RC. What happened since (index updates, sign-ins, questions, settings, desks created) is lost; the index catches up with the next nightly sync.",
+                "Go back to v%{version}: the databases are restored to the copy taken at %{time}, just before updating from it. What happened since (index updates, sign-ins, questions, settings, desks created) is lost; the index catches up with the next nightly sync.",
                 version: @rollback["version"],
                 time: format_time(@rollback["taken_at"])
               )}
+              <span :if={@rollback["until"]} id="rollback-until">
+                {gettext(
+                  "Possible until %{time}; then the copy is removed. The nightly automatic update doesn't take the version gone back from again.",
+                  time: format_time(@rollback["until"])
+                )}
+              </span>
             </p>
             <button
               type="submit"
               id="start-rollback-btn"
               data-confirm={
                 gettext(
-                  "Go back to stable v%{version} and restore the databases to %{time}? What happened since is lost (the current databases are kept aside).",
+                  "Go back to v%{version} and restore the databases to %{time}? What happened since is lost (the current databases are kept aside for 7 days).",
                   version: @rollback["version"],
                   time: format_time(@rollback["taken_at"])
                 )
@@ -403,7 +421,7 @@ defmodule AskDriveWeb.UpdatePanel do
               class="px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-medium flex items-center gap-1.5 transition"
             >
               <.icon name="hero-arrow-uturn-left" class="w-4 h-4" /> {gettext(
-                "Go back to stable v%{version}",
+                "Go back to v%{version}",
                 version: @rollback["version"]
               )}
             </button>
