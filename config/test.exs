@@ -12,9 +12,10 @@ config :ask_drive, AskDrive.Repo,
   # each sandboxed test holds SQLite's write lock until it ends, so a writer can wait on a
   # parallel test for a while; the default 5 s was too short on the slower CI runners
   busy_timeout: 30_000,
-  # each test's sandbox transaction takes the write lock when it begins. A deferred one starts
-  # as a reader, and turning into a writer after another connection wrote fails at once with
-  # "Database busy" (SQLite doesn't wait on busy_timeout then); an immediate one waits its turn
+  # transactions outside the sandbox take the write lock when they begin. A deferred one
+  # starts as a reader, and turning into a writer after another connection wrote fails at
+  # once with "Database busy" (SQLite doesn't wait on busy_timeout then). The sandbox's own
+  # transaction ignores this (a plain BEGIN): DataCase.setup_sandbox/1 writes first instead
   default_transaction_mode: :immediate
 
 # The suite exercises the real login/elevation flow; tests opt into POC mode explicitly.

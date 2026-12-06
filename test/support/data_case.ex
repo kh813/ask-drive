@@ -43,6 +43,16 @@ defmodule AskDrive.DataCase do
       )
 
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+
+    # The sandbox begins each test's transaction as a plain (deferred) BEGIN: the adapter's
+    # `default_transaction_mode` isn't used for it. A deferred transaction that reads first
+    # and writes later fails at once with "Database busy" while a parallel test holds the
+    # write lock (SQLite can't wait there: the snapshot it read may be stale). Writing first
+    # — a write that changes nothing — takes the lock at the start, waiting on busy_timeout.
+    # A test that needs no write lock (a WAL checkpoint can't run inside a write) opts out
+    # with `@tag sandbox_write_lock: false`.
+    unless tags[:sandbox_write_lock] == false,
+      do: Ecto.Adapters.SQL.query!(AskDrive.Repo, "DELETE FROM schema_migrations WHERE 0")
   end
 
   @doc """

@@ -11,6 +11,8 @@ defmodule AskDrive.BackupTest do
       assert is_boolean(stat.wal_warning?)
     end
 
+    # a checkpoint can't run inside the write the sandbox otherwise starts with
+    @tag sandbox_write_lock: false
     test "checkpoint_wal/1 performs PRAGMA wal_checkpoint" do
       assert {:ok, res} = Backup.checkpoint_wal(:passive)
       assert is_boolean(res.busy)
