@@ -4,7 +4,7 @@ This document outlines planned improvements, future concepts, and the technical 
 
 ---
 
-## Current Version: `0.2.26` (MVP: Minimum Viable Product)
+## Current Version: `0.2.27` (MVP: Minimum Viable Product)
 - **License**: Changed to [Apache License 2.0](LICENSE) (from MIT) with [NOTICE](NOTICE) file.
 - **Prototype (v0.1.x) to MVP (v0.2.0)**: The core feature set has matured from the initial prototype phase into an operational Minimum Viable Product for enterprise internal deployments.
 - **Multi-lingual Support (i18n)**: English (default) & Japanese (`en` / `ja`) with browser `Accept-Language` auto-detection and UI switcher. The admin screens (desk and platform) are fully available in English (v0.1.41, Gettext with English source strings); text recorded by background work (batch, health check, certificate renewal, updater) stays Japanese.
@@ -52,6 +52,7 @@ This document outlines planned improvements, future concepts, and the technical 
 - **RC 版の画面の整理と、戻したあとの設定**（v0.2.24）: 「RC 版」の欄を「AskDrive のアップデート」のカードの下部に統合。「安定版に戻す」のあとは「RC 版のアップデートを受け取る」を自動でオフにする。初めての RC 版 `v0.2.24-rc.1` で、RC 版へのアップデートと「安定版に戻す」をテストサーバーで確認
 - **アップデートのカードを詰める**（v0.2.25）: 「RC 版」の見出しと説明をなくし、説明は「RC 版のアップデートを受け取る」のスイッチの説明文に。最新版で稼働しているときの「今すぐアップデート」の横の一文をなくし、ボタンの右に「バッチの実行中にビルドが終わったら…」を並べて縦の幅を減らした。RC 版 `v0.2.25-rc.1` から安定版への切り替えもテストサーバーで確認する
 - **RC 版から安定版へ進むときの DB の確認の修正**（v0.2.26）: 起動時の確認（F-1515）で表を `CREATE TABLE` の文面ではなく中身（名前順の列・外部キー・UNIQUE 制約）で比べるように。古くから使っている DB は列の並び順が新しい DB と違うため、v0.2.25 では RC 版から安定版へ上げると「一致しない」と判定して RC 前のコピーに差し替えていた
+- **すべてのアップデートで前のバージョンに戻せるように**（v0.2.27）: 安定版からのアップデートの直前に全体と全窓口の DB のコピーを 1 つだけ取り（次のアップデートで置き換え）、安定版になってから 7 日間は管理画面の「vX.Y.Z に戻す」で前のバージョンに戻せる。7 日たつとコピーは自動で削除し、戻す前の DB の退避も 7 日で削除。戻したバージョンには夜間の自動アップデートで上げ直さない。戻したあとの「やり直しが必要な変更」の設定は値で比べる（アップデートの記録だけで出ていた誤表示を修正）。リリースは手元の PC から `scripts/release.sh` で出す（GitHub Actions の macOS の空き待ちをなくし、タグから公開まで数秒に）。v0.2.26 以前からのアップデートではコピーを取らないため、戻せるのは v0.2.27 からの次のアップデートから
 - **管理画面の保存と有効化の分離**（v0.1.39〜）: 「保存」は値の保存だけ、機能ごとの有効・無効はスイッチですぐに反映
 
 ---
