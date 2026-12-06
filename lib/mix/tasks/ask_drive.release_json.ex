@@ -10,7 +10,7 @@ defmodule Mix.Tasks.AskDrive.ReleaseJson do
       mix ask_drive.release_json                  # writes ./release.json
       mix ask_drive.release_json --out path.json
 
-  Run by `.github/workflows/release.yml`. Fails when `release-requirements.json` is wrong
+  Run by `scripts/release.sh` (and the fallback `.github/workflows/release.yml`). Fails when `release-requirements.json` is wrong
   (an unreadable version, or a lower bound that isn't older than the release).
   """
   use Mix.Task

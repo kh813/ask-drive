@@ -1,9 +1,13 @@
 name: CI (Linux x64)
 
+# Not for a change to documentation only (scripts/release.sh wants a passing run on the commit
+# it releases: a release commit changes mix.exs)
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
+    paths-ignore: ['**.md', 'docs/**']
   workflow_dispatch:
 
 jobs:

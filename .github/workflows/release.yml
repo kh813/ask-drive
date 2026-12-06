@@ -1,9 +1,8 @@
 name: Release
 
+# Releases are published from the release machine with scripts/release.sh (from v0.2.27: no
+# wait for a macOS runner). This workflow is kept as a fallback, run by hand only.
 on:
-  push:
-    tags:
-      - 'v*.*.*'
   workflow_dispatch:
     inputs:
       version:

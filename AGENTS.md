@@ -15,6 +15,7 @@ This is a web application written using the Phoenix web framework.
   - Fix the failing test (or the code) first, and release only once the whole suite is green; if it can't be fixed right away, report it and wait instead of releasing
   - After pushing to `main`, confirm the CI run (Linux x64) for that commit has passed before pushing the tag
   - This applies equally to release candidate tags (`vX.Y.Z-rc.N`)
+- **Publishing a release** (spec F-1508): from this machine, not GitHub Actions. After the CI run for the release commit has passed, create and push the annotated tag, then run `scripts/release.sh vX.Y.Z` (or `vX.Y.Z-rc.N`) with that commit checked out and a clean working tree. It builds the ZIP from the tag's files (`git archive`), writes `release.json`, and creates the GitHub release (a Pre-release for an RC). `.github/workflows/release.yml` no longer runs on tags; it is a manual fallback only. Then push `main` and the tag to `backlog` as well
 - **Version numbers** (spec 12.9): stable releases are `vX.Y.Z`; release candidates are `vX.Y.Z-rc.N` only (e.g. `v0.2.20-rc.1`), with the same value in `mix.exs` (`0.2.20-rc.1`)
   - Never use `rc1` without the dot (SemVer compares it as text, so `rc10 < rc2`), and never use other names such as `-test.N` or `-beta.N` (SemVer orders them alphabetically, so `-test.1 > -rc.1`)
 - **Migrations are permanent once released** (spec 12.9, 12.10). Installations skip versions and run RC builds, so every released migration must keep producing the same result:
