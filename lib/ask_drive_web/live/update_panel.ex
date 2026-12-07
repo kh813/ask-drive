@@ -28,6 +28,10 @@ defmodule AskDriveWeb.UpdatePanel do
       |> assign(:rollback, AskDrive.Updates.rollback_target())
       |> assign(:redo, redo(assigns.setting))
       |> assign(:active?, assigns.status.phase in [:building, :waiting_batch, :restarting])
+      |> assign(
+        :last_log,
+        if(assigns.status.phase == :idle, do: AskDrive.Updates.Server.last_log(), else: [])
+      )
 
     ~H"""
     <div id="update-panel" class="space-y-6">
@@ -108,7 +112,10 @@ defmodule AskDriveWeb.UpdatePanel do
         </p>
       </div>
       <%!-- Versions --%>
-      <div class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm space-y-4">
+      <div
+        id="update-card"
+        class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm space-y-4"
+      >
         <div class="flex flex-wrap items-start justify-between gap-4">
           <div>
             <h2 class="font-bold text-base text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -131,6 +138,80 @@ defmodule AskDriveWeb.UpdatePanel do
             <.icon name="hero-arrow-path" class={["w-4 h-4", @checking && "animate-spin"]} />
             {if @checking, do: gettext("Checking…"), else: gettext("Check now")}
           </button>
+        </div>
+
+        <%!-- Progress: what the update is doing, and its terminal output (F-1502) --%>
+        <div
+          :if={@status.phase != :idle}
+          id="update-progress"
+          class="pt-4 border-t border-zinc-200/60 dark:border-zinc-800 space-y-3"
+        >
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+              <span class={[
+                "px-2 py-0.5 rounded-full text-[11px] font-semibold",
+                phase_class(@status.phase)
+              ]}>
+                {phase_label(@status.phase)}
+              </span>
+              <span class="text-xs text-zinc-500">
+                v{@status.from} → {if @status.to,
+                  do: "v#{@status.to}",
+                  else: gettext("latest version")}
+                <span :if={@status.by}> · {@status.by}</span>
+                <span :if={@status.started_at}>
+                  · {gettext("started %{time}",
+                    time: AskDrive.Clock.format(@status.started_at, "%H:%M")
+                  )}
+                </span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button
+                :if={@status.phase == :building}
+                type="button"
+                id="cancel-update-btn"
+                phx-click="cancel_update"
+                data-confirm={gettext("Cancel the build? (The running server is not affected.)")}
+                class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs transition"
+              >
+                {gettext("Abort")}
+              </button>
+              <button
+                :if={@status.phase == :waiting_batch}
+                type="button"
+                id="restart-now-btn"
+                phx-click="restart_now"
+                data-confirm={
+                  gettext(
+                    "Restart now without waiting for the batch? The file (or chunk) being processed will be redone."
+                  )
+                }
+                class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition"
+              >
+                {gettext("Restart now")}
+              </button>
+            </div>
+          </div>
+          <p
+            id="update-message"
+            class="text-sm text-zinc-800 dark:text-zinc-200 flex items-center gap-2"
+          >
+            <.icon :if={@active?} name="hero-arrow-path" class="w-4 h-4 animate-spin text-indigo-600" />
+            {@status.message}
+          </p>
+          <pre
+            :if={@status.log != []}
+            id="update-log"
+            phx-hook=".ScrollToEnd"
+            class="p-3 rounded-lg bg-zinc-950 text-zinc-200 text-[11px] leading-relaxed max-h-80 overflow-y-auto whitespace-pre-wrap"
+          >{Enum.join(@status.log, "\n")}</pre>
+          <script :type={Phoenix.LiveView.ColocatedHook} name=".ScrollToEnd">
+            export default {
+              mounted() { this.el.scrollTop = this.el.scrollHeight },
+              updated() { this.el.scrollTop = this.el.scrollHeight }
+            }
+          </script>
         </div>
 
         <dl class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
@@ -255,6 +336,21 @@ defmodule AskDriveWeb.UpdatePanel do
           {gettext("Last update: %{result}", result: @setting.update_last_result)}
         </p>
 
+        <%!-- the output of the last update, still readable after its restart --%>
+        <details
+          :if={@status.phase == :idle and @last_log != []}
+          id="update-last-log"
+          class="text-xs"
+        >
+          <summary class="cursor-pointer text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 select-none">
+            {gettext("Output of the last update")}
+          </summary>
+          <pre
+            id="update-last-log-output"
+            class="mt-2 p-3 rounded-lg bg-zinc-950 text-zinc-200 text-[11px] leading-relaxed max-h-80 overflow-y-auto whitespace-pre-wrap"
+          >{Enum.join(@last_log, "\n")}</pre>
+        </details>
+
         <%!-- Start --%>
         <form
           :if={!@active?}
@@ -346,8 +442,11 @@ defmodule AskDriveWeb.UpdatePanel do
             }
           />
 
+          <%!-- only when an RC newer than the running version is out: on the latest RC there
+               is nothing to show --%>
           <div
-            :if={@setting.update_rc_enabled}
+            :if={@setting.update_rc_enabled and (@rc || @rc_blocked)}
+            id="update-rc-available"
             class="pt-3 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2 text-xs"
           >
             <p class="text-zinc-600 dark:text-zinc-400">
@@ -392,10 +491,27 @@ defmodule AskDriveWeb.UpdatePanel do
             :if={@rollback && !@active?}
             id="rollback-form"
             phx-submit="start_rollback"
-            class="pt-3 border-t border-zinc-200/60 dark:border-zinc-800 space-y-2 text-xs"
+            class="pt-3 border-t border-zinc-200/60 dark:border-zinc-800 flex flex-col sm:flex-row sm:items-center gap-3 text-xs"
           >
             <input type="hidden" name="wait" value="boundary" />
-            <p class="text-zinc-600 dark:text-zinc-400">
+            <button
+              type="submit"
+              id="start-rollback-btn"
+              data-confirm={
+                gettext(
+                  "Go back to v%{version} and restore the databases to %{time}? What happened since is lost (the current databases are kept aside for 7 days).",
+                  version: @rollback["version"],
+                  time: format_time(@rollback["taken_at"])
+                )
+              }
+              class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-medium flex items-center gap-1.5 transition"
+            >
+              <.icon name="hero-arrow-uturn-left" class="w-4 h-4" /> {gettext(
+                "Go back to v%{version}",
+                version: @rollback["version"]
+              )}
+            </button>
+            <p class="text-zinc-600 dark:text-zinc-400 leading-relaxed">
               {gettext(
                 "Go back to v%{version}: the databases are restored to the copy taken at %{time}, just before updating from it. What happened since (index updates, sign-ins, questions, settings, desks created) is lost; the index catches up with the next nightly sync.",
                 version: @rollback["version"],
@@ -408,97 +524,8 @@ defmodule AskDriveWeb.UpdatePanel do
                 )}
               </span>
             </p>
-            <button
-              type="submit"
-              id="start-rollback-btn"
-              data-confirm={
-                gettext(
-                  "Go back to v%{version} and restore the databases to %{time}? What happened since is lost (the current databases are kept aside for 7 days).",
-                  version: @rollback["version"],
-                  time: format_time(@rollback["taken_at"])
-                )
-              }
-              class="px-4 py-2 rounded-xl border border-amber-300 dark:border-amber-800 text-amber-800 dark:text-amber-200 hover:bg-amber-50 dark:hover:bg-amber-950/40 font-medium flex items-center gap-1.5 transition"
-            >
-              <.icon name="hero-arrow-uturn-left" class="w-4 h-4" /> {gettext(
-                "Go back to v%{version}",
-                version: @rollback["version"]
-              )}
-            </button>
           </form>
         </div>
-      </div>
-
-      <%!-- Progress --%>
-      <div
-        :if={@status.phase != :idle}
-        id="update-progress"
-        class="p-6 rounded-2xl bg-white dark:bg-zinc-900 border border-zinc-200/80 dark:border-zinc-800 shadow-sm space-y-3"
-      >
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-center gap-2">
-            <span class={[
-              "px-2 py-0.5 rounded-full text-[11px] font-semibold",
-              phase_class(@status.phase)
-            ]}>
-              {phase_label(@status.phase)}
-            </span>
-            <span class="text-xs text-zinc-500">
-              v{@status.from} → {if @status.to, do: "v#{@status.to}", else: gettext("latest version")}
-              <span :if={@status.by}> · {@status.by}</span>
-              <span :if={@status.started_at}>
-                · {gettext("started %{time}",
-                  time: AskDrive.Clock.format(@status.started_at, "%H:%M")
-                )}
-              </span>
-            </span>
-          </div>
-          <div class="flex items-center gap-2">
-            <button
-              :if={@status.phase == :building}
-              type="button"
-              id="cancel-update-btn"
-              phx-click="cancel_update"
-              data-confirm={gettext("Cancel the build? (The running server is not affected.)")}
-              class="px-3 py-1.5 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-xs transition"
-            >
-              {gettext("Abort")}
-            </button>
-            <button
-              :if={@status.phase == :waiting_batch}
-              type="button"
-              id="restart-now-btn"
-              phx-click="restart_now"
-              data-confirm={
-                gettext(
-                  "Restart now without waiting for the batch? The file (or chunk) being processed will be redone."
-                )
-              }
-              class="px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white text-xs font-medium transition"
-            >
-              {gettext("Restart now")}
-            </button>
-          </div>
-        </div>
-        <p
-          id="update-message"
-          class="text-sm text-zinc-800 dark:text-zinc-200 flex items-center gap-2"
-        >
-          <.icon :if={@active?} name="hero-arrow-path" class="w-4 h-4 animate-spin text-indigo-600" />
-          {@status.message}
-        </p>
-        <pre
-          :if={@status.log != []}
-          id="update-log"
-          phx-hook=".ScrollToEnd"
-          class="p-3 rounded-lg bg-zinc-950 text-zinc-200 text-[11px] leading-relaxed max-h-80 overflow-y-auto whitespace-pre-wrap"
-        >{Enum.join(@status.log, "\n")}</pre>
-        <script :type={Phoenix.LiveView.ColocatedHook} name=".ScrollToEnd">
-          export default {
-            mounted() { this.el.scrollTop = this.el.scrollHeight },
-            updated() { this.el.scrollTop = this.el.scrollHeight }
-          }
-        </script>
       </div>
 
       <%!-- Settings --%>

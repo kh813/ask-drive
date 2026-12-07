@@ -193,6 +193,10 @@ defmodule AskDrive.Updates.Server do
         running = Updates.current_version()
         result = boot_result(marker, running)
         Logger.info("Updates: #{result}")
+        # the end of the last update's output on the card (last_log/0)
+        append_log_file(
+          "=== #{AskDrive.Clock.format(DateTime.utc_now(), "%Y-%m-%d %H:%M")} 再起動しました: #{result} ==="
+        )
 
         Updates.save_platform(
           Map.merge(%{update_last_result: result}, after_rollback(marker, running))
@@ -785,8 +789,39 @@ defmodule AskDrive.Updates.Server do
     %{state | log: Enum.take([line | state.log], @log_lines)}
   end
 
+  @doc """
+  The lines of the last update in `log/update.log` (from its "=== … ===" start line), at
+  most #{@log_lines}: shown on the update card after the restart, when the build's output
+  on the screen is gone.
+  """
+  def last_log do
+    case File.read(log_file()) do
+      {:ok, text} ->
+        # the end of the file is enough: the last update is there
+        text = binary_part(text, max(byte_size(text) - 256_000, 0), min(byte_size(text), 256_000))
+
+        lines = String.split(text, "\n", trim: true)
+
+        start =
+          lines
+          |> Enum.with_index()
+          |> Enum.filter(fn {l, _} -> l =~ ~r/^=== .*アップデート開始/ end)
+          |> List.last()
+
+        lines
+        |> Enum.drop(if(start, do: elem(start, 1), else: 0))
+        |> Enum.take(-@log_lines)
+        |> Enum.map(&String.replace_invalid/1)
+
+      _ ->
+        []
+    end
+  end
+
+  defp log_file, do: Path.join(Path.dirname(marker_path()), "update.log")
+
   defp append_log_file(line) do
-    path = Path.join(Path.dirname(marker_path()), "update.log")
+    path = log_file()
     File.mkdir_p(Path.dirname(path))
     File.write(path, line <> "\n", [:append])
   end

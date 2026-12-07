@@ -59,8 +59,27 @@ defmodule AskDriveWeb.AdminUpdateTest do
 
     view |> form("#start-update-form", %{"wait" => "boundary"}) |> render_submit()
     assert_receive :restarted, 5_000
-    assert has_element?(view, "#update-progress")
+    # the progress and the build's output, inside the update card
+    assert has_element?(view, "#update-card #update-progress")
+    assert has_element?(view, "#update-card #update-log", "building")
     assert AskDrive.Updates.status().by == admin.email
+  end
+
+  test "after the restart, the last update's output stays readable on the card", %{conn: conn} do
+    log = Path.join(Path.dirname(Server.marker_path()), "update.log")
+    File.mkdir_p!(Path.dirname(log))
+
+    File.write!(log, """
+    === 2026-12-01 01:00 アップデート開始（前回）===
+    old output
+    === 2026-12-07 15:00 アップデート開始（admin@example.com）===
+    building
+    === ビルド完了 ===
+    """)
+
+    {:ok, view, _html} = live(conn, "/admin?tab=update")
+    assert has_element?(view, "#update-card #update-last-log-output", "building")
+    refute has_element?(view, "#update-last-log-output", "old output")
   end
 
   test "on the latest version (or before any check) 今すぐアップデート can't be pressed", %{conn: conn} do
@@ -155,6 +174,12 @@ defmodule AskDriveWeb.AdminUpdateTest do
       {:ok, view, _html} = live(conn, "/admin?tab=update")
       assert has_element?(view, "#update-rc-latest", "v99.1.0-rc.1")
       assert has_element?(view, "#start-rc-update-btn", "v99.1.0-rc.1")
+
+      # running the latest RC already: nothing to show under the switch
+      AskDrive.Updates.save_platform(%{update_rc_version: AskDrive.version()})
+      {:ok, latest, _html} = live(conn, "/admin?tab=update")
+      refute has_element?(latest, "#update-rc-available")
+      AskDrive.Updates.save_platform(%{update_rc_version: "99.1.0-rc.1"})
 
       view |> form("#start-rc-update-form") |> render_submit()
       assert_receive :restarted, 5_000
