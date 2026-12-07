@@ -94,7 +94,10 @@ defmodule AskDrive.Batch.ItemLog do
         order_by: [
           desc: fragment("CASE WHEN ? = 'failed' THEN 1 ELSE 0 END", l.status),
           asc: l.id
-        ]
+        ],
+        # read every 5 seconds by each open admin screen: the failures first, then the first
+        # items (the per-run totals come from summaries/1)
+        limit: 500
     )
   end
 

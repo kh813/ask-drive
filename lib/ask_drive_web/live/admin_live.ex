@@ -550,8 +550,7 @@ defmodule AskDriveWeb.AdminLive do
     end
   end
 
-  # anything else (a late reply from a finished task, a broadcast this screen doesn't use)
-  # mustn't take the admin screen down
+  # this browser gave up the elevation this screen was opened with (another tab)
   def handle_info({:admin_released, scope, marker}, socket) do
     released? =
       case scope do
@@ -573,6 +572,8 @@ defmodule AskDriveWeb.AdminLive do
     end
   end
 
+  # anything else (a late reply from a finished task, a broadcast this screen doesn't use)
+  # mustn't take the admin screen down
   def handle_info(_message, socket), do: {:noreply, socket}
 
   # the same entry into the desk's admin screen, renewed or not (its nonce)
@@ -2920,9 +2921,19 @@ defmodule AskDriveWeb.AdminLive do
         else: AskDrive.Metrics.get_summary(30)
 
     recent_api_errors = recent_api_errors(socket.assigns[:scope])
-    data_efficiency = AskDrive.Metrics.get_data_efficiency_summary()
+    # every chunk's text is read for this: only again when the documents changed, not on
+    # every 5-second tick of every open screen (a large desk: tens of MB each time)
+    efficiency_key =
+      {total_chunks, Repo.one(from d in Document, select: {count(d.id), max(d.updated_at)})}
+
+    data_efficiency =
+      if socket.assigns[:data_efficiency_key] == efficiency_key and
+           socket.assigns[:data_efficiency],
+         do: socket.assigns.data_efficiency,
+         else: AskDrive.Metrics.get_data_efficiency_summary()
 
     socket
+    |> assign(:data_efficiency_key, efficiency_key)
     |> assign(
       :app_summaries,
       if(socket.assigns[:scope] == :platform, do: app_summaries(), else: %{})

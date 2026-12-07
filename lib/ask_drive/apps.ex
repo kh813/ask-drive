@@ -166,6 +166,9 @@ defmodule AskDrive.Apps do
          :ok <- ensure_unique(draft.slug),
          path = db_path_for(draft.slug),
          {:ok, _pid} <- Repos.start_app_repo(draft.slug, path),
+         # its settings first: once the desk is listed, anything reading them (the night's
+         # clock, a health check) would otherwise create a default row before the copy
+         _ = seed_settings(%{draft | db_path: path}),
          {:ok, app} <-
            platform(fn ->
              # administrators left from an earlier desk of the same name (deleted before
@@ -173,7 +176,6 @@ defmodule AskDrive.Apps do
              Repo.delete_all(from(a in "app_admins", where: a.app_slug == ^draft.slug))
              changeset |> Ecto.Changeset.put_change(:db_path, path) |> Repo.insert()
            end) do
-      seed_settings(app)
       Logger.info("Apps: created #{app.slug} (#{path})")
       {:ok, app}
     end
@@ -191,7 +193,9 @@ defmodule AskDrive.Apps do
   # Fields each app must bring itself, cleared when copying the primary's settings
   @per_app_blank ~w(drive_folder_id drive_folder_name drive_service_account_json
                     drive_impersonate_email gemini_api_key vertex_api_key openai_api_key anthropic_api_key
-                    drive_oauth_client_id drive_oauth_client_secret)a
+                    drive_oauth_client_id drive_oauth_client_secret access_password_hash
+                    google_client_secret google_chat_webhook_url valuedomain_api_key
+                    ldap_client_key ldap_bind_password)a
 
   defp seed_settings(app) do
     base =
@@ -204,6 +208,10 @@ defmodule AskDrive.Apps do
       |> Map.put(:drive_auth_mode, "oauth")
       # a new desk is being set up: no nightly batch until its administrators switch it on
       |> Map.put(:auto_batch_enabled, false)
+      # the chat passphrase is the desk's own (F-1112): the first desk's doesn't lock it.
+      # The platform's secrets above (sign-in, LDAP, DNS, notices) are read from the
+      # platform's row only, and aren't copied into each desk's file
+      |> Map.put(:access_password_enabled, false)
 
     with_app(app, fn ->
       unless Repo.exists?(AskDrive.Settings.Setting) do

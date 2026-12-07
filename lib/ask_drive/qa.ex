@@ -157,7 +157,8 @@ defmodule AskDrive.QA do
           qa_pair_id: qa_pair_id,
           last_hit_at: DateTime.utc_now()
         })
-        |> Repo.update()
+        # removed meanwhile by the batch: an error, not a failed answer
+        |> Repo.update(stale_error_field: :id)
     end
   end
 

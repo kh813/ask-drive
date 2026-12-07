@@ -812,8 +812,11 @@ defmodule AskDrive.Batch.Scheduler do
     run_id = Progress.current_run_id()
     doc_names = Process.get({__MODULE__, :doc_names})
 
-    group
-    |> Task.async_stream(
+    # not linked: a chunk's task exiting is that chunk's failure ({:exit, _} below), not the
+    # end of the whole batch with its run left "running"
+    AskDrive.TaskSupervisor
+    |> Task.Supervisor.async_stream_nolink(
+      group,
       fn chunk ->
         in_context = fn ->
           Progress.bind(run_id)

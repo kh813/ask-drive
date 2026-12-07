@@ -38,6 +38,20 @@ defmodule AskDrive.AppsTest do
     assert Settings.get_setting!().drive_folder_id == "primary-folder"
   end
 
+  test "a new desk doesn't take the first desk's passphrase or the platform's secrets" do
+    {:ok, setting} =
+      AskDrive.Accounts.AdminAccess.set_access_password(Settings.get_setting!(), "pass12345")
+
+    {:ok, setting} = AskDrive.Accounts.AdminAccess.enable_access_password(setting)
+    {:ok, _} = Settings.update_setting(setting, %{ldap_bind_password: "secret"})
+
+    hr = create_app!("hr", "HR")
+    hr_setting = Apps.with_app(hr, &Settings.get_setting!/0)
+    refute hr_setting.access_password_enabled
+    assert hr_setting.access_password_hash == nil
+    assert hr_setting.ldap_bind_password == nil
+  end
+
   test "documents and answers stay inside their app" do
     hr = create_app!("hr", "HR")
 
