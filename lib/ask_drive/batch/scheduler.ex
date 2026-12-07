@@ -322,9 +322,19 @@ defmodule AskDrive.Batch.Scheduler do
   def resume_batch(run_id, opts \\ []) do
     case Repo.get(BatchRun, run_id) do
       %BatchRun{status: "waiting"} = run ->
-        run = run |> BatchRun.changeset(%{status: "running"}) |> Repo.update!()
-        setting = Settings.get_setting!()
-        in_run(run, setting, opts, &finish_run(&1, setting, &2, opts))
+        # only if still waiting: a stop asked for meanwhile wins
+        {n, _} =
+          Repo.update_all(from(b in BatchRun, where: b.id == ^run.id and b.status == "waiting"),
+            set: [status: "running"]
+          )
+
+        if n == 1 do
+          run = %{run | status: "running"}
+          setting = Settings.get_setting!()
+          in_run(run, setting, opts, &finish_run(&1, setting, &2, opts))
+        else
+          {:error, :not_waiting}
+        end
 
       _ ->
         {:error, :not_waiting}
@@ -493,6 +503,10 @@ defmodule AskDrive.Batch.Scheduler do
     Logger.info("Batch ##{batch_run.id} - [Phase 2: Invalidate] starting...")
     Progress.start_phase("invalidate", 0)
 
+    # QA of chunks that no longer exist (removed by an edit) is never regenerated: it goes,
+    # with its vectors, instead of staying in the vector search for good
+    drop_orphaned_qa()
+
     # Find modified documents where hash changed but old QAs are still active
     invalidated_count =
       Repo.one(
@@ -520,6 +534,23 @@ defmodule AskDrive.Batch.Scheduler do
       )
 
     {stat, batch_run}
+  end
+
+  @doc false
+  def drop_orphaned_qa do
+    Repo.transaction(fn ->
+      Repo.query!("""
+      DELETE FROM vec_qa_pairs WHERE qa_pair_id IN
+        (SELECT id FROM qa_pairs WHERE chunk_id IS NULL AND status = 'stale')
+      """)
+
+      Repo.query!("""
+      DELETE FROM answer_cache WHERE qa_pair_id IN
+        (SELECT id FROM qa_pairs WHERE chunk_id IS NULL AND status = 'stale')
+      """)
+
+      Repo.query!("DELETE FROM qa_pairs WHERE chunk_id IS NULL AND status = 'stale'")
+    end)
   end
 
   # =========================================================================

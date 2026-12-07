@@ -116,9 +116,15 @@ defmodule AskDrive.Documents.Exclusions do
         if Scheduler.running?() do
           {:error, :batch_running}
         else
-          Repo.delete!(exclusion)
-          if exclusion.kind == "file", do: requeue_file(exclusion.drive_id)
-          {:ok, exclusion}
+          # two admins (or a double click) removing the same one: the second finds it gone
+          case Repo.delete(exclusion, stale_error_field: :id) do
+            {:ok, _} ->
+              if exclusion.kind == "file", do: requeue_file(exclusion.drive_id)
+              {:ok, exclusion}
+
+            {:error, _} ->
+              {:error, :not_found}
+          end
         end
     end
   end

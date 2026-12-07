@@ -179,8 +179,9 @@ defmodule AskDrive.ClientCerts do
         serials =
           PlatformRepo.all(from c in Cert, where: c.group_id == ^group.id, select: c.serial)
 
-        {:ok, _} = PlatformRepo.delete(group)
-        Enum.each(serials, &revoked_now/1)
+        # deleted meanwhile by another admin: nothing left to do
+        with {:ok, _} <- PlatformRepo.delete(group, stale_error_field: :id),
+             do: Enum.each(serials, &revoked_now/1)
     end
 
     :ok

@@ -285,6 +285,45 @@ defmodule AskDrive.Batch.SchedulerTest do
       assert %{chunks: 0} = Scheduler.remaining()
     end
 
+    test "QA of a removed chunk goes, with its vector; other QA stays", %{doc: doc, done: done} do
+      {:ok, orphan} =
+        AskDrive.QA.create_qa_pair(%{
+          document_id: doc.id,
+          question: "消えた段落の質問",
+          answer: "…",
+          status: "stale",
+          generated_by: "m",
+          source_hash: "x"
+        })
+
+      {:ok, kept} =
+        AskDrive.QA.create_qa_pair(%{
+          document_id: doc.id,
+          chunk_id: done.id,
+          question: "残る質問",
+          answer: "…",
+          status: "stale",
+          generated_by: "m",
+          source_hash: "r0"
+        })
+
+      vec = AskDrive.Vector.to_json([1.0 | List.duplicate(0.0, 1023)])
+
+      for q <- [orphan, kept],
+          do:
+            Repo.query!(
+              "INSERT INTO vec_qa_pairs(qa_pair_id, question_embedding) VALUES (?, ?)",
+              [q.id, vec]
+            )
+
+      Scheduler.drop_orphaned_qa()
+
+      refute Repo.get(AskDrive.QA.QAPair, orphan.id)
+      assert Repo.get(AskDrive.QA.QAPair, kept.id)
+      %{rows: rows} = Repo.query!("SELECT qa_pair_id FROM vec_qa_pairs")
+      assert rows == [[kept.id]]
+    end
+
     test "stale QA is replaced by the new QA, so the chunk leaves the queue", %{
       doc: doc,
       done: done,

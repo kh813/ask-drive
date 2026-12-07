@@ -336,6 +336,17 @@ defmodule AskDriveWeb.ChatLiveTest do
     defp unlock(conn, password),
       do: post(conn, "/it-support/unlock", %{"chat_access" => %{"password" => password}})
 
+    test "an unlock sent while the restriction is off does not hold once it is on", %{conn: conn} do
+      {:ok, _} = AdminAccess.disable_access_password(Settings.get_setting!())
+
+      sent = unlock(conn, "anything")
+      assert redirected_to(sent) == "/it-support"
+
+      {:ok, _} = AdminAccess.enable_access_password(Settings.get_setting!())
+      {:ok, view, _html} = live(recycle(sent), ~p"/it-support")
+      assert has_element?(view, "#chat-access-form")
+    end
+
     test "locked until the passphrase is given; the unlock holds across reloads", %{conn: conn} do
       {:ok, view, html} = live(conn, ~p"/it-support")
       assert html =~ "chat-access-form"

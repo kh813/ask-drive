@@ -266,14 +266,20 @@ defmodule AskDriveWeb.ChatLive do
         {:noreply, socket}
 
       entries ->
-        restored = history_messages(entries)
-        others = Enum.reject(socket.assigns.messages, &(&1.thread == key))
+        if Enum.any?(socket.assigns.messages, &(&1.thread == key)) do
+          # already on screen, and as new as it gets there: an answer or summary still
+          # being written belongs to these messages (rebuilt from the history they would
+          # lose it, its Stop button would go, and the summary would never be saved)
+          {:noreply, assign(socket, :history_open?, false)}
+        else
+          restored = history_messages(entries)
 
-        {:noreply,
-         socket
-         |> assign(:messages, others ++ restored)
-         |> assign(:latest_question, hd(restored).id)
-         |> assign(:history_open?, false)}
+          {:noreply,
+           socket
+           |> assign(:messages, socket.assigns.messages ++ restored)
+           |> assign(:latest_question, hd(restored).id)
+           |> assign(:history_open?, false)}
+        end
     end
   end
 

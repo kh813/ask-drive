@@ -83,7 +83,9 @@ defmodule AskDrive.QA do
     ORDER BY distance ASC
     """
 
-    case Repo.query(sql, [json_vec, limit]) do
+    # stale QA keeps its vector until it is regenerated: ask for more neighbours than
+    # needed, so the stale ones don't take the places of the active ones
+    case Repo.query(sql, [json_vec, limit * 4]) do
       {:ok, %{rows: rows}} ->
         qa_ids = Enum.map(rows, fn [id, _d] -> id end)
         dist_map = Map.new(rows, fn [id, d] -> {id, d} end)
@@ -101,6 +103,7 @@ defmodule AskDrive.QA do
           {q, similarity}
         end)
         |> Enum.sort_by(fn {_q, sim} -> sim end, :desc)
+        |> Enum.take(limit)
 
       _ ->
         []

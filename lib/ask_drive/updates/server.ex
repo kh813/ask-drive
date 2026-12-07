@@ -309,10 +309,16 @@ defmodule AskDrive.Updates.Server do
         end
       end)
 
-    enter(
-      %{state | preparing: task.ref, message: "再起動の前に、データベースのバックアップを取っています"},
-      :waiting_batch
-    )
+    state =
+      enter(
+        %{state | preparing: task.ref, message: "再起動の前に、データベースのバックアップを取っています"},
+        :waiting_batch
+      )
+
+    # from here no batch starts, whichever way the update was waiting (a batch started
+    # during the backup would be cut off by the restart)
+    Updates.put_phase(:waiting_batch)
+    state
   end
 
   @doc false
@@ -633,7 +639,8 @@ defmodule AskDrive.Updates.Server do
     apps = Apps.list()
 
     for %{"slug" => slug, "kind" => kind} <- resume["manual"] || [] do
-      case Enum.find(apps, &(&1.slug == slug)) do
+      case Enum.find(apps, &(&1.slug == slug and Apps.available?(&1))) do
+        # gone, or its database isn't running: the others still continue
         nil ->
           :ok
 

@@ -230,9 +230,11 @@ defmodule AskDrive.Runtime.Mode do
   defp maybe_start_nightly_batch do
     if Application.get_env(:ask_drive, :auto_nightly_batch, true) and
          not AskDrive.Batch.Scheduler.running_anywhere?() do
+      # a desk whose database isn't running is left out (it would raise here, and no
+      # desk would get its night)
       due =
         Enum.filter(AskDrive.Apps.list(), fn app ->
-          AskDrive.Apps.with_app(app, &nightly_due?/0)
+          AskDrive.Apps.available?(app) and AskDrive.Apps.with_app(app, &nightly_due?/0)
         end)
 
       if due != [] do

@@ -48,28 +48,42 @@ defmodule AskDriveWeb.AppAccessController do
         |> redirect(to: back)
 
       :ok ->
-        if AdminAccess.verify_access_password(password, setting) do
-          LoginThrottle.clear(key)
-          LoginThrottle.clear(user_key)
+        # with the restriction off there is nothing to unlock: a token given now would
+        # unlock the passphrase once it is switched on, without anyone having typed it
+        restricted? = setting.access_password_enabled and is_binary(setting.access_password_hash)
 
-          conn
-          |> put_session(session_key(app), AdminAccess.access_unlock_token(setting))
-          |> put_flash(:info, "アクセス制限を解除しました。")
-          |> redirect(to: back)
+        if not restricted? do
+          redirect(conn, to: back)
         else
-          LoginThrottle.record_failure(key, env, "access_password")
-          # the environment's failure is counted once, with the first key
-          LoginThrottle.record_failure(user_key, %{env | key: nil}, "access_password")
-          left = min(LoginThrottle.remaining(key), LoginThrottle.remaining(user_key))
-
-          conn
-          |> put_flash(
-            :error,
-            "合言葉（アクセスパスワード）が正しくありません。" <>
-              if(left > 0, do: "（あと #{left} 回失敗すると一時的にロックされます）", else: "")
-          )
-          |> redirect(to: back)
+          check_password(conn, app, setting, password, {key, user_key, env})
         end
+    end
+  end
+
+  defp check_password(conn, app, setting, password, {key, user_key, env}) do
+    back = "/" <> app.slug
+
+    if AdminAccess.verify_access_password(password, setting) do
+      LoginThrottle.clear(key)
+      LoginThrottle.clear(user_key)
+
+      conn
+      |> put_session(session_key(app), AdminAccess.access_unlock_token(setting))
+      |> put_flash(:info, "アクセス制限を解除しました。")
+      |> redirect(to: back)
+    else
+      LoginThrottle.record_failure(key, env, "access_password")
+      # the environment's failure is counted once, with the first key
+      LoginThrottle.record_failure(user_key, %{env | key: nil}, "access_password")
+      left = min(LoginThrottle.remaining(key), LoginThrottle.remaining(user_key))
+
+      conn
+      |> put_flash(
+        :error,
+        "合言葉（アクセスパスワード）が正しくありません。" <>
+          if(left > 0, do: "（あと #{left} 回失敗すると一時的にロックされます）", else: "")
+      )
+      |> redirect(to: back)
     end
   end
 

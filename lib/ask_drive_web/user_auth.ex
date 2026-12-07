@@ -157,7 +157,8 @@ defmodule AskDriveWeb.UserAuth do
 
   # The user's open LiveViews (admin screens in other tabs) reconnect, and mount again with
   # the session as it is now: without rights released or a sign-out, they don't keep them
-  defp disconnect_live_views(conn) do
+  @doc false
+  def disconnect_live_views(conn) do
     if id = get_session(conn, :live_socket_id),
       do: AskDriveWeb.Endpoint.broadcast(id, "disconnect", %{})
 

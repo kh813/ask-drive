@@ -109,8 +109,9 @@ defmodule AskDrive.Accounts.AppAdminAccess do
       for email <- emails do
         {:ok, user} = Accounts.ensure_user(email)
 
-        unless Accounts.assigned_app_admin?(user, app.slug) do
-          {:ok, _} = Accounts.add_app_admin(user, app.slug)
+        # added at the same moment by another admin: the unique index turns this one away
+        with false <- Accounts.assigned_app_admin?(user, app.slug),
+             {:ok, _} <- Accounts.add_app_admin(user, app.slug) do
           log(actor, app, "app_admin_added", Map.put(context, :target_email, user.email))
         end
       end

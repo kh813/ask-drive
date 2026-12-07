@@ -30,6 +30,20 @@ defmodule AskDriveWeb.AppAdminAccessTest do
       assert html =~ "人事部窓口"
     end
 
+    test "leaving the admin screen closes it in the user's other tabs too", %{owner: owner} do
+      topic = "users_sessions:#{owner.id}"
+
+      conn =
+        signed_in(owner, System.system_time(:second))
+        |> Plug.Conn.put_session(:live_socket_id, topic)
+        |> get("/hr/admin/elevate")
+
+      AskDriveWeb.Endpoint.subscribe(topic)
+      conn = conn |> recycle() |> get("/hr/admin/release")
+      assert redirected_to(conn) == "/hr"
+      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}
+    end
+
     test "signed in long ago: asked to sign in again, which returns here", %{owner: owner} do
       conn = signed_in(owner, System.system_time(:second) - 3600)
       html = conn |> get("/hr/admin/elevate") |> html_response(200)
