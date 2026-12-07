@@ -33,6 +33,11 @@ defmodule AskDrive.Repo do
       |> Keyword.put_new(:journal_mode, :wal)
       |> Keyword.put_new(:cache_size, -64000)
       |> Keyword.put_new(:busy_timeout, 5000)
+      # BEGIN IMMEDIATE: a transaction takes the write lock when it starts. A deferred one that
+      # reads first and writes later fails at once with "Database busy" when another
+      # connection is writing (SQLite doesn't wait on busy_timeout then), which happens as
+      # soon as several people use the same desk at the same time.
+      |> Keyword.put_new(:default_transaction_mode, :immediate)
 
     {:ok, config}
   end

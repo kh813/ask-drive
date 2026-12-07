@@ -7,7 +7,7 @@ defmodule AskDrive.LLM.Semaphore do
 
   def start_link(opts \\ []) do
     max_concurrency = Keyword.get(opts, :max_concurrency, 1)
-    GenServer.start_link(__MODULE__, max_concurrency, name: __MODULE__)
+    GenServer.start_link(__MODULE__, max_concurrency, name: Keyword.get(opts, :name, __MODULE__))
   end
 
   @doc """
@@ -32,40 +32,79 @@ defmodule AskDrive.LLM.Semaphore do
 
   @doc """
   Runs the given function within a concurrency-controlled slot.
+
+  A holder or a waiter that dies (a stopped batch's task) gives its slot or its place back,
+  and so does one that gives up waiting after `timeout`: otherwise a slot would be lost for
+  good, and with one slot nothing on this machine could generate or embed again until a
+  restart.
   """
-  def run(fun, timeout \\ 300_000) when is_function(fun, 0) do
-    :ok = GenServer.call(__MODULE__, :acquire, timeout)
+  def run(fun, timeout \\ 300_000, server \\ __MODULE__) when is_function(fun, 0) do
+    ref = acquire(server, timeout)
 
     try do
       fun.()
     after
-      GenServer.cast(__MODULE__, :release)
+      GenServer.cast(server, {:release, ref})
     end
   end
+
+  defp acquire(server, timeout) do
+    GenServer.call(server, {:acquire, self()}, timeout)
+  catch
+    :exit, {:timeout, _} = reason ->
+      # still in the queue (or granted just now): give the place back before failing
+      GenServer.cast(server, {:cancel, self()})
+      exit(reason)
+  end
+
+  @doc "`%{running:, waiting:}`, for tests and the logs."
+  def info(server \\ __MODULE__), do: GenServer.call(server, :info)
 
   @impl true
   def init(max_concurrency) do
-    {:ok, %{max: max_concurrency, current: 0, waiting: :queue.new()}}
+    {:ok, %{max: max_concurrency, running: %{}, waiting: :queue.new()}}
   end
 
   @impl true
-  def handle_call(:acquire, from, %{current: current, max: max, waiting: waiting} = state) do
-    if current < max do
-      {:reply, :ok, %{state | current: current + 1}}
+  def handle_call({:acquire, pid}, from, state) do
+    ref = Process.monitor(pid)
+    {:noreply, grant(%{state | waiting: :queue.in({ref, pid, from}, state.waiting)})}
+  end
+
+  def handle_call(:info, _from, state),
+    do: {:reply, %{running: map_size(state.running), waiting: :queue.len(state.waiting)}, state}
+
+  @impl true
+  def handle_cast({:release, ref}, state) do
+    Process.demonitor(ref, [:flush])
+    {:noreply, drop(state, fn r, _pid -> r == ref end)}
+  end
+
+  def handle_cast({:cancel, pid}, state) do
+    {:noreply,
+     drop(state, fn ref, p ->
+       p == pid and Process.demonitor(ref, [:flush])
+     end)}
+  end
+
+  @impl true
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, state),
+    do: {:noreply, drop(state, fn r, _pid -> r == ref end)}
+
+  defp drop(state, match?) do
+    running = Map.reject(state.running, fn {ref, pid} -> match?.(ref, pid) end)
+    waiting = :queue.filter(fn {ref, pid, _from} -> not match?.(ref, pid) end, state.waiting)
+    grant(%{state | running: running, waiting: waiting})
+  end
+
+  # first come, first served, while a slot is free
+  defp grant(state) do
+    with true <- map_size(state.running) < state.max,
+         {{:value, {ref, pid, from}}, waiting} <- :queue.out(state.waiting) do
+      GenServer.reply(from, ref)
+      grant(%{state | running: Map.put(state.running, ref, pid), waiting: waiting})
     else
-      {:noreply, %{state | waiting: :queue.in(from, waiting)}}
-    end
-  end
-
-  @impl true
-  def handle_cast(:release, %{current: current, waiting: waiting} = state) do
-    case :queue.out(waiting) do
-      {{:value, from}, new_waiting} ->
-        GenServer.reply(from, :ok)
-        {:noreply, %{state | waiting: new_waiting}}
-
-      {:empty, _} ->
-        {:noreply, %{state | current: max(0, current - 1)}}
+      _ -> state
     end
   end
 end

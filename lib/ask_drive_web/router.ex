@@ -110,7 +110,6 @@ defmodule AskDriveWeb.Router do
     pipe_through [:browser, :require_authenticated_user]
 
     get "/auth/google/drive", AuthController, :request_drive
-    get "/auth/google/disconnect", AuthController, :disconnect
     delete "/auth/google", AuthController, :disconnect
   end
 

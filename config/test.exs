@@ -21,6 +21,9 @@ config :ask_drive, AskDrive.Repo,
 # The suite exercises the real login/elevation flow; tests opt into POC mode explicitly.
 config :ask_drive, auth_disabled_by_default: false
 
+# Each test sees its own settings' health check, not one cached by an earlier test.
+config :ask_drive, health_check_ttl_ms: 0
+
 # Never let the runtime clock start a real nightly batch in the middle of a test run.
 config :ask_drive, auto_nightly_batch: false
 

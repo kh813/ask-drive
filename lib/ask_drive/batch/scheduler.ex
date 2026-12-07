@@ -130,28 +130,12 @@ defmodule AskDrive.Batch.Scheduler do
   lets it run while the nightly batch itself is what is going on.
   """
   def run_batch(opts \\ []) do
-    # The nightly cron and a manual run — in this app or another — could otherwise overlap
-    # and fight over the one local model.
-    busy? = if Keyword.get(opts, :night), do: any_app_running?(), else: running_anywhere?()
-
-    cond do
-      # about to restart into a new version (F-1503): it would only be paused again
-      AskDrive.Updates.restart_pending?() ->
-        Logger.warning("Batch requested while an update is about to restart; skipped")
-        {:error, :updating}
-
-      busy? ->
-        Logger.warning("Batch requested while another is running; skipped")
-        {:error, :already_running}
-
-      provider = LLM.missing_api_key(:embedding) ->
-        record_skipped(
-          opts,
-          "埋め込み（#{provider}）の API キーが未設定のため、実行しませんでした。窓口の管理画面の「設定」で API キーを登録してください。"
-        )
-
-      true ->
-        do_run_batch(opts)
+    # Checking that nothing runs and recording the new run happen under one lock: two
+    # administrators pressing 「今すぐ実行」 at the same moment (or a manual run as the night
+    # starts) must not both see "nothing running" and start two batches.
+    case :global.trans({{__MODULE__, :start}, self()}, fn -> check_and_create(opts) end, [node()]) do
+      {:start, batch_run, setting} -> execute(batch_run, setting, opts)
+      other -> other
     end
   rescue
     # A crash before the batch_runs row exists (or outside the phases' own rescue) used to
@@ -173,6 +157,32 @@ defmodule AskDrive.Batch.Scheduler do
 
       Mode.end_batch()
       {:error, e}
+  end
+
+  defp check_and_create(opts) do
+    # The nightly cron and a manual run — in this app or another — could otherwise overlap
+    # and fight over the one local model.
+    busy? = if Keyword.get(opts, :night), do: any_app_running?(), else: running_anywhere?()
+
+    cond do
+      # about to restart into a new version (F-1503): it would only be paused again
+      AskDrive.Updates.restart_pending?() ->
+        Logger.warning("Batch requested while an update is about to restart; skipped")
+        {:error, :updating}
+
+      busy? ->
+        Logger.warning("Batch requested while another is running; skipped")
+        {:error, :already_running}
+
+      provider = LLM.missing_api_key(:embedding) ->
+        record_skipped(
+          opts,
+          "埋め込み（#{provider}）の API キーが未設定のため、実行しませんでした。窓口の管理画面の「設定」で API キーを登録してください。"
+        )
+
+      true ->
+        create_run(opts)
+    end
   end
 
   @doc "Recent batch runs, newest first, with their phase stats."
@@ -257,7 +267,7 @@ defmodule AskDrive.Batch.Scheduler do
     |> Repo.insert()
   end
 
-  defp do_run_batch(opts) do
+  defp create_run(opts) do
     ingest_only? = Keyword.get(opts, :ingest_only, false)
     setting = Settings.get_setting!()
 
@@ -276,6 +286,12 @@ defmodule AskDrive.Batch.Scheduler do
         trigger: Keyword.get(opts, :trigger, "manual")
       })
       |> Repo.insert()
+
+    {:start, batch_run, setting}
+  end
+
+  defp execute(batch_run, setting, opts) do
+    ingest_only? = batch_run.kind == "ingest_only"
 
     in_run(batch_run, setting, opts, fn batch_run, deadline ->
       # --- Phase 1: Sync ---
@@ -424,6 +440,19 @@ defmodule AskDrive.Batch.Scheduler do
         LLM.unload_model(setting.batch_model, setting: setting)
         cleanup.()
         {:ok, batch_run}
+
+      # a call that timed out or a process that went away (not an exception): recorded too,
+      # or the run would stay "running" and no other batch could start until a restart
+      :exit, reason ->
+        error = "exit: " <> String.slice(inspect(reason), 0, 3000)
+        Logger.error("Batch ##{batch_run.id} failed: #{error}")
+
+        batch_run
+        |> BatchRun.changeset(%{finished_at: DateTime.utc_now(), status: "failed", error: error})
+        |> Repo.update()
+
+        cleanup.()
+        {:error, reason}
     end
   end
 

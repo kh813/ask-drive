@@ -102,7 +102,7 @@ defmodule AskDriveWeb.UserAuth do
   Starts a session for `user` and redirects to wherever they were headed.
 
   The session is renewed first so a pre-authentication session id cannot be reused
-  afterwards (N-619/N-611).
+  afterwards (N-611).
   """
   def log_in_user(conn, %User{} = user, params \\ %{}) do
     return_to = get_session(conn, @return_to_key)
@@ -121,6 +121,8 @@ defmodule AskDriveWeb.UserAuth do
   Drops the session and returns to the login page.
   """
   def log_out_user(conn) do
+    disconnect_live_views(conn)
+
     conn
     |> renew_session()
     |> redirect(to: ~p"/login")
@@ -144,11 +146,22 @@ defmodule AskDriveWeb.UserAuth do
   Drops administrator rights while keeping the user signed in.
   """
   def release_elevation(conn) do
+    disconnect_live_views(conn)
+
     conn
     |> delete_session(@elevated_at_key)
     |> delete_session(@elevated_user_key)
     |> assign(:admin_elevated?, false)
     |> assign(:admin_elevation_expires_at, nil)
+  end
+
+  # The user's open LiveViews (admin screens in other tabs) reconnect, and mount again with
+  # the session as it is now: without rights released or a sign-out, they don't keep them
+  defp disconnect_live_views(conn) do
+    if id = get_session(conn, :live_socket_id),
+      do: AskDriveWeb.Endpoint.broadcast(id, "disconnect", %{})
+
+    :ok
   end
 
   defp renew_session(conn) do
@@ -451,7 +464,10 @@ defmodule AskDriveWeb.UserAuth do
 
     case app_admin_check(socket.assigns.current_user, slug, tokens) do
       :ok ->
-        {:cont, Phoenix.Component.assign(socket, :app_admin_elevated?, true)}
+        {:cont,
+         socket
+         |> Phoenix.Component.assign(:app_admin_elevated?, true)
+         |> Phoenix.Component.assign(:app_admin_token, (tokens || %{})[slug])}
 
       :login ->
         {:halt, redirect_with(socket, :error, "続行するにはログインしてください。", ~p"/login")}
@@ -467,6 +483,43 @@ defmodule AskDriveWeb.UserAuth do
 
   def on_mount(:require_app_admin_session, _params, session, socket) do
     on_mount(:require_admin_session, %{}, session, socket)
+  end
+
+  @doc """
+  Whether an open admin screen still has the rights it was mounted with (N-618): checked on
+  each event and every few seconds, as a LiveView otherwise keeps the rights of its mount —
+  past the elevation's expiry, or after the account was disabled, lost its administrator
+  rights or its assignment to the desk. `:ok` or `{:redirect, path, message}`.
+  """
+  def admin_rights_check(socket) do
+    user = socket.assigns[:current_user]
+    fresh = user && user.id && Accounts.get_user(user.id) |> active_or_nil()
+
+    cond do
+      auth_disabled?() ->
+        :ok
+
+      is_nil(fresh) ->
+        {:redirect, ~p"/login", "続行するにはログインしてください。"}
+
+      socket.assigns[:app_admin_elevated?] && socket.assigns[:app] ->
+        app = socket.assigns.app
+
+        if AskDrive.Accounts.AppAdminAccess.elevated?(
+             socket.assigns[:app_admin_token],
+             fresh,
+             app
+           ),
+           do: :ok,
+           else: {:redirect, "/#{app.slug}/admin/elevate", "窓口の管理画面に入るには本人確認をしてください。"}
+
+      true ->
+        at = socket.assigns[:admin_elevated_at]
+
+        if is_integer(at) and not expired?(at) and User.admin_eligible?(fresh),
+          do: :ok,
+          else: {:redirect, ~p"/admin/elevate", "全体管理に入るには本人確認をしてください。"}
+    end
   end
 
   defp redirect_with(socket, kind, message, to) do
@@ -503,6 +556,7 @@ defmodule AskDriveWeb.UserAuth do
     socket
     |> Phoenix.Component.assign(:current_user, user)
     |> Phoenix.Component.assign(:admin_elevated?, elevated?)
+    |> Phoenix.Component.assign(:admin_elevated_at, if(elevated?, do: elevated_at))
     |> Phoenix.Component.assign(
       :admin_elevation_expires_at,
       if(elevated?, do: expires_at(elevated_at))

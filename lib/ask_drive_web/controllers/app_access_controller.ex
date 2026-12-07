@@ -7,7 +7,9 @@ defmodule AskDriveWeb.AppAccessController do
   Wrong guesses count like password sign-in failures (F-1305), per app *and* connection
   environment: 5 within 5 minutes lock that browser out of that app for 15 minutes, and the
   environment's 24-hour limit applies too. Not per app alone — anyone could then lock an
-  app for everyone by guessing wrong on purpose.
+  app for everyone by guessing wrong on purpose. They count per app *and* signed-in user as
+  well: the environment comes from a cookie and headers the client chooses, so dropping the
+  cookie must not give unlimited guesses (N-619).
   """
   use AskDriveWeb, :controller
 
@@ -32,10 +34,11 @@ defmodule AskDriveWeb.AppAccessController do
   defp do_unlock(conn, app, password) do
     env = ConnectionEnv.env(conn)
     key = throttle_key(app, env)
+    user_key = user_throttle_key(app, conn.assigns.current_user)
     setting = Apps.with_app(app, &Settings.get_setting!/0)
     back = "/" <> app.slug
 
-    case LoginThrottle.check(key, env.key) do
+    case locked(key, user_key, env.key) do
       {:locked, until, _scope} ->
         conn
         |> put_flash(
@@ -47,6 +50,7 @@ defmodule AskDriveWeb.AppAccessController do
       :ok ->
         if AdminAccess.verify_access_password(password, setting) do
           LoginThrottle.clear(key)
+          LoginThrottle.clear(user_key)
 
           conn
           |> put_session(session_key(app), AdminAccess.access_unlock_token(setting))
@@ -54,7 +58,9 @@ defmodule AskDriveWeb.AppAccessController do
           |> redirect(to: back)
         else
           LoginThrottle.record_failure(key, env, "access_password")
-          left = LoginThrottle.remaining(key)
+          # the environment's failure is counted once, with the first key
+          LoginThrottle.record_failure(user_key, %{env | key: nil}, "access_password")
+          left = min(LoginThrottle.remaining(key), LoginThrottle.remaining(user_key))
 
           conn
           |> put_flash(
@@ -72,4 +78,14 @@ defmodule AskDriveWeb.AppAccessController do
 
   # counted as an "account" of LoginThrottle: this app, from this environment
   defp throttle_key(app, env), do: "access:#{app.slug}|#{env.key}"
+
+  # the same app and signed-in user, whatever environment they claim
+  defp user_throttle_key(app, user), do: "access:#{app.slug}|user:#{user.id}"
+
+  defp locked(key, user_key, env_key) do
+    case LoginThrottle.check(key, env_key) do
+      :ok -> LoginThrottle.check(user_key, env_key)
+      locked -> locked
+    end
+  end
 end

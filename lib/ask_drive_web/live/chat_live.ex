@@ -34,6 +34,14 @@ defmodule AskDriveWeb.ChatLive do
 
     access_locked? = access_password_enabled and not (unlocked_in_session or is_admin)
 
+    # a locked desk (F-1111) takes no chat event until unlocked: the form being hidden isn't
+    # enough, as events can be sent over the socket by hand
+    socket =
+      if access_locked?,
+        do:
+          attach_hook(socket, :access_lock, :handle_event, fn _event, _params, s -> {:halt, s} end),
+        else: socket
+
     {:ok,
      socket
      |> assign(:page_title, "AskDrive for #{socket.assigns.app.name}")
@@ -208,7 +216,29 @@ defmodule AskDriveWeb.ChatLive do
 
   @impl true
   def handle_event("reset_chat", _params, socket) do
-    {:noreply, socket |> assign(:messages, []) |> assign(:followup_thread, nil)}
+    # what is still being searched or written stops first: its answer would otherwise land
+    # in the new conversation without its question, and keep using the AI meanwhile
+    socket = if socket.assigns.loading, do: cancel_async(socket, :answer), else: socket
+
+    socket =
+      for msg <- socket.assigns.messages, reduce: socket do
+        socket ->
+          socket =
+            if match?(%{summary: %{status: :running}}, msg),
+              do: cancel_async(socket, {:summary, msg.id}),
+              else: socket
+
+          for %{style: style, status: :running} <- restyled(msg), reduce: socket do
+            socket -> cancel_async(socket, {:restyle, msg.id, style})
+          end
+      end
+
+    {:noreply,
+     socket
+     |> assign(:loading, false)
+     |> assign(:pending, nil)
+     |> assign(:messages, [])
+     |> assign(:followup_thread, nil)}
   end
 
   # The history panel (F-430): the user's own earlier threads, newest first
@@ -516,6 +546,10 @@ defmodule AskDriveWeb.ChatLive do
   def handle_info({:restyle_delta, id, style, {:thinking, delta}}, socket) do
     {:noreply, update_restyled(socket, id, style, &%{&1 | thinking: &1.thinking <> delta})}
   end
+
+  # anything else (a late message from a stopped task, a broadcast this screen doesn't use)
+  # mustn't take the conversation down
+  def handle_info(_message, socket), do: {:noreply, socket}
 
   defp history_id(socket, id) do
     Enum.find_value(socket.assigns.messages, fn

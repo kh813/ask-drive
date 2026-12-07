@@ -35,14 +35,12 @@ defmodule AskDrive.DataCase do
   @doc """
   Sets up the sandbox based on the test tags.
   """
-  def setup_sandbox(tags) do
+  def setup_sandbox(tags, attempts \\ 5) do
     pid =
       Ecto.Adapters.SQL.Sandbox.start_owner!(AskDrive.Repo,
         shared: not tags[:async],
         ownership_timeout: :infinity
       )
-
-    on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
 
     # The sandbox begins each test's transaction as a plain (deferred) BEGIN: the adapter's
     # `default_transaction_mode` isn't used for it. A deferred transaction that reads first
@@ -51,8 +49,33 @@ defmodule AskDrive.DataCase do
     # — a write that changes nothing — takes the lock at the start, waiting on busy_timeout.
     # A test that needs no write lock (a WAL checkpoint can't run inside a write) opts out
     # with `@tag sandbox_write_lock: false`.
-    unless tags[:sandbox_write_lock] == false,
-      do: Ecto.Adapters.SQL.query!(AskDrive.Repo, "DELETE FROM schema_migrations WHERE 0")
+    #
+    # Waiting there can still fail: the statement reads (a snapshot) before it asks for the
+    # lock, and when the test holding the lock commits, that snapshot is out of date —
+    # SQLite then answers "Database busy" at once (SQLITE_BUSY_SNAPSHOT). The transaction
+    # is started over in that case (setup_sandbox/2).
+    case take_write_lock(tags) do
+      :ok ->
+        on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
+
+      :busy when attempts > 1 ->
+        Ecto.Adapters.SQL.Sandbox.stop_owner(pid)
+        setup_sandbox(tags, attempts - 1)
+
+      :busy ->
+        Ecto.Adapters.SQL.Sandbox.stop_owner(pid)
+        raise "the test database stayed busy"
+    end
+  end
+
+  defp take_write_lock(%{sandbox_write_lock: false}), do: :ok
+
+  defp take_write_lock(_tags) do
+    case Ecto.Adapters.SQL.query(AskDrive.Repo, "DELETE FROM schema_migrations WHERE 0") do
+      {:ok, _} -> :ok
+      {:error, %Exqlite.Error{message: "Database busy" <> _}} -> :busy
+      {:error, error} -> raise error
+    end
   end
 
   @doc """

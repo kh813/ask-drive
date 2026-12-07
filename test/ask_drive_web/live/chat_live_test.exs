@@ -48,6 +48,21 @@ defmodule AskDriveWeb.ChatLiveTest do
     refute has_element?(view, "#answer-loading")
   end
 
+  test "starting over while an answer is on its way drops that answer", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/it-support")
+
+    view
+    |> form("#chat-form", %{"question" => "USBメモリの利用ルールは？"})
+    |> render_submit()
+
+    view |> element("#reset-chat-btn") |> render_click()
+    html = render_async(view, 20_000)
+
+    refute html =~ "USBメモリの利用ルールは？"
+    refute has_element?(view, "#answer-loading")
+    assert :sys.get_state(view.pid).socket.assigns.messages == []
+  end
+
   test "Tier 2 excerpts highlight the question's terms", %{conn: conn} do
     # Summary off: this covers the excerpt-only view
     {:ok, _} =
@@ -346,6 +361,15 @@ defmodule AskDriveWeb.ChatLiveTest do
       assert html =~ "chat-form"
     end
 
+    test "while locked, a question sent over the socket by hand isn't answered", %{conn: conn} do
+      {:ok, view, _html} = live(conn, ~p"/it-support")
+      render_hook(view, "send_message", %{"question" => "社外秘の手順を教えて"})
+      # (the locked screen shows no conversation: look at what the chat took in)
+      assert :sys.get_state(view.pid).socket.assigns.messages == []
+      assert has_element?(view, "#chat-access-form")
+      refute has_element?(view, "#chat-form")
+    end
+
     test "changing the passphrase invalidates earlier unlocks", %{conn: conn} do
       conn = conn |> unlock("pass12345") |> recycle()
       {:ok, _} = AdminAccess.set_access_password(Settings.get_setting!(), "new-pass-678")
@@ -367,12 +391,37 @@ defmodule AskDriveWeb.ChatLiveTest do
       assert Phoenix.Flash.get(locked.assigns.flash, :error) =~ "まで受け付けません"
       refute get_session(locked, "unlocked_app_it-support")
 
-      # another browser still gets in
-      other = conn |> Map.put(:remote_ip, {10, 0, 0, 10}) |> unlock("pass12345")
+      # someone else still gets in
+      other =
+        build_conn()
+        |> log_in_user(user_fixture())
+        |> Map.put(:remote_ip, {10, 0, 0, 10})
+        |> unlock("pass12345")
+
       assert get_session(other, "unlocked_app_it-support")
 
       [lock | _] = LoginThrottle.active_locks()
       assert lock.key =~ "access:it-support|"
+    end
+
+    test "a fresh device cookie for every guess doesn't give more guesses (N-619)", %{
+      conn: conn
+    } do
+      for i <- 1..5 do
+        conn
+        |> put_req_cookie("_askdrive_device", "device-#{i}")
+        |> Map.put(:remote_ip, {10, 0, 1, i})
+        |> unlock("guess")
+      end
+
+      locked =
+        conn
+        |> put_req_cookie("_askdrive_device", "device-new")
+        |> Map.put(:remote_ip, {10, 0, 1, 99})
+        |> unlock("pass12345")
+
+      assert Phoenix.Flash.get(locked.assigns.flash, :error) =~ "まで受け付けません"
+      refute get_session(locked, "unlocked_app_it-support")
     end
 
     test "with login required, an anonymous visitor is sent to the login page" do

@@ -97,6 +97,12 @@ defmodule AskDriveWeb.AdminLive do
       |> assign(:last_created_app, nil)
       |> prefill_enable_auth_admins()
 
+    # Every event first checks that the screen still has its rights (expiry, account, desk
+    # assignment: N-618). A desk's screen takes its own events only (spec 6.11, 9.6): the
+    # rest act on the whole installation (admins, login, desks, TLS, network, client
+    # certificates) and are refused there even when sent by hand over the socket
+    socket = attach_hook(socket, :admin_rights, :handle_event, &admin_event_hook/3)
+
     {:ok,
      socket
      |> assign(:current_tab, default_tab(scope))
@@ -186,6 +192,187 @@ defmodule AskDriveWeb.AdminLive do
     ]
 
   defp default_tab(scope), do: scope |> tabs() |> hd() |> elem(0)
+
+  # the events a desk's screen sends (its tabs, panels and hooks)
+  @desk_events ~w(select_tab usage_period usage_sort trigger_batch stop_batch set_auto_batch
+    select_run retry_given_up dismiss_api_error dismiss_all_api_errors filter_documents
+    reset_document_filter exclude_document exclude_folder add_exclusion remove_exclusion
+    settings_change save_settings toggle_feature toggle_custom_cloud_model
+    refresh_cloud_models test_connection save_access_password drive_form_change
+    save_drive_settings set_drive_auth_mode test_drive_sync test_service_account
+    test_oauth_client disconnect_service_account drive_connect_needs_client drive_auth_finish
+    add_app_admins remove_app_admin ac_suggest ac_pick refresh_ollama refresh_tools
+    pull_model pull_missing_models delete_model)
+
+  @doc false
+  def desk_events, do: @desk_events
+
+  defp admin_event_hook(event, params, socket) do
+    case AskDriveWeb.UserAuth.admin_rights_check(socket) do
+      :ok ->
+        desk_scope_hook(event, params, socket)
+
+      {:redirect, to, message} ->
+        {:halt, socket |> put_flash(:info, message) |> redirect(to: to)}
+    end
+  end
+
+  defp desk_scope_hook(event, _params, %{assigns: %{scope: :app}} = socket)
+       when event not in @desk_events do
+    Logger.warning(
+      "AdminLive: #{event} refused on the screen of desk #{socket.assigns.app && socket.assigns.app.slug}"
+    )
+
+    {:halt,
+     put_flash(socket, :error, gettext("This can only be done on the platform admin screen."))}
+  end
+
+  # a desk's screen acts on that desk only, whatever desk an event names
+  defp desk_scope_hook(
+         event,
+         %{"app_slug" => slug},
+         %{assigns: %{scope: :app, app: app}} = socket
+       )
+       when slug != app.slug do
+    Logger.warning(
+      "AdminLive: #{event} for desk #{slug} refused on the screen of desk #{app.slug}"
+    )
+
+    {:halt, socket}
+  end
+
+  defp desk_scope_hook(_event, _params, socket), do: {:cont, socket}
+
+  defp find_app(id) do
+    case parse_int(id) do
+      nil -> nil
+      id -> Enum.find(AskDrive.Apps.list(), &(&1.id == id))
+    end
+  end
+
+  defp parse_int(value) when is_integer(value), do: value
+
+  defp parse_int(value) when is_binary(value) do
+    case Integer.parse(value) do
+      {n, ""} -> n
+      _ -> nil
+    end
+  end
+
+  defp parse_int(_), do: nil
+
+  defp update_app(socket, app, name, description) do
+    case AskDrive.Apps.update(app, %{name: name, description: description}) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:apps, AskDrive.Apps.list())
+         |> put_flash(:info, gettext("Desk updated."))
+         |> load_dashboard_data()}
+
+      {:error, _} ->
+        {:noreply, put_flash(socket, :error, gettext("Enter a desk name."))}
+    end
+  end
+
+  defp delete_app(socket, app) do
+    case AskDrive.Apps.delete(app) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> assign(:apps, AskDrive.Apps.list())
+         |> put_flash(
+           :info,
+           gettext("Desk \"%{name}\" deleted (its database file is kept under another name).",
+             name: app.name
+           )
+         )
+         |> load_dashboard_data()}
+
+      {:error, :primary} ->
+        {:noreply, put_flash(socket, :error, gettext("The first desk can't be deleted."))}
+
+      {:error, reason} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("Could not delete: %{reason}", reason: inspect(reason))
+         )}
+    end
+  end
+
+  defp add_app_admins(socket, app, text) do
+    with {:ok, emails} <- parse_admin_emails(text, Settings.platform_setting!().allowed_domain),
+         :ok <- check_directory(emails),
+         :ok <- AppAdminAccess.add_admins(socket.assigns.current_user, app, emails) do
+      {:noreply,
+       socket
+       |> clear_ac("add-app-admins-emails")
+       |> put_flash(
+         :info,
+         gettext("%{emails} are now administrators of desk \"%{name}\".",
+           emails: join_list(emails),
+           name: app.name
+         )
+       )
+       |> load_dashboard_data()}
+    else
+      {:error, :not_authorized} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("You are not allowed to change the administrators."))}
+
+      {:error, message} ->
+        {:noreply, put_flash(socket, :error, message)}
+    end
+  end
+
+  defp remove_app_admin(socket, app, user) do
+    actor = socket.assigns.current_user
+
+    case AppAdminAccess.remove_admin(actor, app, user) do
+      # gave up their own role: the screen closes at once
+      :ok when user.id == actor.id and socket.assigns.scope == :app ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           gettext("You are no longer an administrator of desk \"%{name}\".", name: app.name)
+         )
+         |> redirect(to: "/" <> app.slug)}
+
+      :ok ->
+        {:noreply,
+         socket
+         |> put_flash(
+           :info,
+           gettext("Removed %{email} from the administrators of desk \"%{name}\".",
+             email: user.email,
+             name: app.name
+           )
+         )
+         |> load_dashboard_data()}
+
+      {:error, :last_admin} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("A desk can't have zero administrators. Add another administrator first.")
+         )}
+
+      {:error, :not_authorized} ->
+        {:noreply,
+         put_flash(socket, :error, gettext("You are not allowed to change the administrators."))}
+    end
+  end
+
+  # another administrator deleted the desk in the meantime
+  defp desk_gone(socket) do
+    socket
+    |> assign(:apps, AskDrive.Apps.list())
+    |> put_flash(:error, gettext("This desk no longer exists. The list has been refreshed."))
+  end
 
   # --- Updating from the admin screen (F-1501–F-1506), platform scope only ---
 
@@ -288,8 +475,18 @@ defmodule AskDriveWeb.AdminLive do
 
   @impl true
   def handle_info(:tick, socket) do
-    {:noreply, load_dashboard_data(socket)}
+    case AskDriveWeb.UserAuth.admin_rights_check(socket) do
+      :ok ->
+        {:noreply, load_dashboard_data(socket)}
+
+      {:redirect, to, message} ->
+        {:noreply, socket |> put_flash(:info, message) |> redirect(to: to)}
+    end
   end
+
+  # anything else (a late reply from a finished task, a broadcast this screen doesn't use)
+  # mustn't take the admin screen down
+  def handle_info(_message, socket), do: {:noreply, socket}
 
   # --- Apps (platform scope, spec 6.11) ---------------------------------------
 
@@ -345,50 +542,22 @@ defmodule AskDriveWeb.AdminLive do
 
   def handle_event(
         "update_app",
-        %{"id" => id, "name" => name, "description" => description},
+        %{"app_id" => id, "name" => name, "description" => description},
         socket
       ) do
-    app = AskDrive.Apps.get!(String.to_integer(id))
+    case find_app(id) do
+      nil ->
+        {:noreply, desk_gone(socket)}
 
-    case AskDrive.Apps.update(app, %{name: name, description: description}) do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(:apps, AskDrive.Apps.list())
-         |> put_flash(:info, gettext("Desk updated."))
-         |> load_dashboard_data()}
-
-      {:error, _} ->
-        {:noreply, put_flash(socket, :error, gettext("Enter a desk name."))}
+      app ->
+        update_app(socket, app, name, description)
     end
   end
 
   def handle_event("delete_app", %{"id" => id}, socket) do
-    app = AskDrive.Apps.get!(String.to_integer(id))
-
-    case AskDrive.Apps.delete(app) do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> assign(:apps, AskDrive.Apps.list())
-         |> put_flash(
-           :info,
-           gettext("Desk \"%{name}\" deleted (its database file is kept under another name).",
-             name: app.name
-           )
-         )
-         |> load_dashboard_data()}
-
-      {:error, :primary} ->
-        {:noreply, put_flash(socket, :error, gettext("The first desk can't be deleted."))}
-
-      {:error, reason} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("Could not delete: %{reason}", reason: inspect(reason))
-         )}
+    case find_app(id) do
+      nil -> {:noreply, desk_gone(socket)}
+      app -> delete_app(socket, app)
     end
   end
 
@@ -800,11 +969,15 @@ defmodule AskDriveWeb.AdminLive do
   end
 
   def handle_event("revoke_client_cert", %{"id" => id}, socket) do
-    {:ok, _} =
-      AskDrive.ClientCerts.revoke(String.to_integer(id), socket.assigns.current_user.email)
+    case AskDrive.ClientCerts.revoke(parse_int(id), socket.assigns.current_user.email) do
+      {:ok, _} ->
+        {:noreply,
+         socket |> put_flash(:info, gettext("Certificate revoked.")) |> load_dashboard_data()}
 
-    {:noreply,
-     socket |> put_flash(:info, gettext("Certificate revoked.")) |> load_dashboard_data()}
+      # another administrator deleted its group in the meantime
+      {:error, _} ->
+        {:noreply, load_dashboard_data(socket)}
+    end
   end
 
   def handle_event("delete_client_cert_group", %{"group_id" => id}, socket) do
@@ -1761,73 +1934,19 @@ defmodule AskDriveWeb.AdminLive do
   # The app's administrators (F-1114): added by e-mail (before their first sign-in too) by
   # an administrator of the app, or by a platform administrator recovering it
   @impl true
-  def handle_event("add_app_admins", %{"app_slug" => slug, "emails" => text}, socket) do
-    app = AskDrive.Apps.get_by_slug!(slug)
-
-    with {:ok, emails} <- parse_admin_emails(text, Settings.platform_setting!().allowed_domain),
-         :ok <- check_directory(emails),
-         :ok <- AppAdminAccess.add_admins(socket.assigns.current_user, app, emails) do
-      {:noreply,
-       socket
-       |> clear_ac("add-app-admins-emails")
-       |> put_flash(
-         :info,
-         gettext("%{emails} are now administrators of desk \"%{name}\".",
-           emails: join_list(emails),
-           name: app.name
-         )
-       )
-       |> load_dashboard_data()}
-    else
-      {:error, :not_authorized} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("You are not allowed to change the administrators."))}
-
-      {:error, message} ->
-        {:noreply, put_flash(socket, :error, message)}
+  def handle_event("add_app_admins", %{"app_slug" => slug} = params, socket) do
+    case AskDrive.Apps.get_by_slug(slug) do
+      nil -> {:noreply, desk_gone(socket)}
+      app -> add_app_admins(socket, app, params["emails"] || "")
     end
   end
 
   @impl true
   def handle_event("remove_app_admin", %{"app_slug" => slug, "user_id" => id}, socket) do
-    app = AskDrive.Apps.get_by_slug!(slug)
-    actor = socket.assigns.current_user
-    user = Accounts.get_user(String.to_integer(id))
-
-    case AppAdminAccess.remove_admin(actor, app, user) do
-      # gave up their own role: the screen closes at once
-      :ok when user.id == actor.id and socket.assigns.scope == :app ->
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           gettext("You are no longer an administrator of desk \"%{name}\".", name: app.name)
-         )
-         |> redirect(to: "/" <> app.slug)}
-
-      :ok ->
-        {:noreply,
-         socket
-         |> put_flash(
-           :info,
-           gettext("Removed %{email} from the administrators of desk \"%{name}\".",
-             email: user.email,
-             name: app.name
-           )
-         )
-         |> load_dashboard_data()}
-
-      {:error, :last_admin} ->
-        {:noreply,
-         put_flash(
-           socket,
-           :error,
-           gettext("A desk can't have zero administrators. Add another administrator first.")
-         )}
-
-      {:error, :not_authorized} ->
-        {:noreply,
-         put_flash(socket, :error, gettext("You are not allowed to change the administrators."))}
+    case {AskDrive.Apps.get_by_slug(slug), Accounts.get_user(parse_int(id))} do
+      {nil, _} -> {:noreply, desk_gone(socket)}
+      {_, nil} -> {:noreply, load_dashboard_data(socket)}
+      {app, user} -> remove_app_admin(socket, app, user)
     end
   end
 
@@ -4383,7 +4502,12 @@ defmodule AskDriveWeb.AdminLive do
                     <%= for app <- @apps do %>
                       <tr id={"app-row-#{app.slug}"}>
                         <td class="py-2 px-2">
-                          <form :if={app.id} phx-submit="update_app" class="space-y-1">
+                          <form
+                            :if={app.id}
+                            id={"update-app-#{app.slug}"}
+                            phx-submit="update_app"
+                            class="space-y-1"
+                          >
                             <input type="hidden" name="app_id" value={app.id} />
                             <input
                               type="text"
@@ -6482,8 +6606,10 @@ defmodule AskDriveWeb.AdminLive do
                         <div class="flex items-center gap-2 self-end sm:self-auto">
                           <.link
                             href={
-                              ~p"/auth/google/disconnect?#{[return_to: @base_path <> "/admin?tab=settings", app: @app && @app.slug]}"
+                              ~p"/auth/google?#{[return_to: @base_path <> "/admin?tab=settings", app: @app && @app.slug]}"
                             }
+                            method="delete"
+                            id="drive-disconnect"
                             class="px-3 py-1.5 rounded-lg border border-red-200 hover:border-red-300 bg-white dark:bg-zinc-900 hover:bg-red-50 dark:hover:bg-red-950/40 text-red-700 dark:text-red-300 font-medium text-xs transition shadow-xs"
                           >
                             {gettext("Disconnect")}

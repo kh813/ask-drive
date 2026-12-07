@@ -19,6 +19,9 @@ defmodule AskDrive.Runtime.Mode do
   alias AskDrive.Settings
 
   @valid_modes [:daytime, :standby, :night_batch]
+  @mode_key {__MODULE__, :mode}
+  # loading or unloading a model on a slow machine can take a while
+  @transition_timeout 120_000
 
   # --- Client API ---
 
@@ -33,14 +36,17 @@ defmodule AskDrive.Runtime.Mode do
   Gets the current runtime mode (`:daytime`, `:standby`, or `:night_batch`).
   """
   def current_mode do
-    GenServer.call(__MODULE__, :get_mode)
+    case :persistent_term.get(@mode_key, nil) do
+      nil -> GenServer.call(__MODULE__, :get_mode)
+      mode -> mode
+    end
   end
 
   @doc """
   Sets the runtime mode manually (e.g. for testing, manual batch trigger, or transition).
   """
   def set_mode(mode) when mode in @valid_modes do
-    GenServer.call(__MODULE__, {:set_mode, mode})
+    GenServer.call(__MODULE__, {:set_mode, mode}, @transition_timeout)
   end
 
   @doc """
@@ -50,14 +56,21 @@ defmodule AskDrive.Runtime.Mode do
   def check_generation_allowed do
     # The caller's app settings (read here, in the caller's process): one app may generate
     # on a cloud API in the daytime while another is local (spec 6.11)
-    GenServer.call(__MODULE__, {:check_generation_allowed, Settings.get_setting()})
+    setting = Settings.get_setting()
+
+    allowed? =
+      current_mode() == :night_batch or
+        (setting && setting.daytime_llm_enabled) or
+        not LLM.local_generation?(setting)
+
+    if allowed?, do: :ok, else: {:error, :generation_disabled}
   end
 
   @doc """
   Forces re-evaluation of current mode based on system time and configured business hours.
   """
   def sync_with_clock do
-    GenServer.call(__MODULE__, :sync_with_clock)
+    GenServer.call(__MODULE__, :sync_with_clock, @transition_timeout)
   end
 
   @doc """
@@ -67,7 +80,7 @@ defmodule AskDrive.Runtime.Mode do
   dies.
   """
   def begin_batch(night?) do
-    GenServer.call(__MODULE__, {:begin_batch, self(), night?})
+    GenServer.call(__MODULE__, {:begin_batch, self(), night?}, @transition_timeout)
   end
 
   @doc """
@@ -77,7 +90,7 @@ defmodule AskDrive.Runtime.Mode do
   it finishes.
   """
   def end_batch do
-    GenServer.call(__MODULE__, {:end_batch, self()})
+    GenServer.call(__MODULE__, {:end_batch, self()}, @transition_timeout)
   end
 
   # --- GenServer Callbacks ---
@@ -142,20 +155,6 @@ defmodule AskDrive.Runtime.Mode do
       end
 
       {:reply, target, %{state | mode: target}}
-    end
-  end
-
-  @impl true
-  def handle_call({:check_generation_allowed, setting}, _from, state) do
-    allowed? =
-      state.mode == :night_batch or
-        (setting && setting.daytime_llm_enabled) or
-        not LLM.local_generation?(setting)
-
-    if allowed? do
-      {:reply, :ok, state}
-    else
-      {:reply, {:error, :generation_disabled}, state}
     end
   end
 
@@ -320,7 +319,16 @@ defmodule AskDrive.Runtime.Mode do
     end
   end
 
-  defp apply_mode_transition(_old_mode, :daytime) do
+  # Every change of mode goes through here. The mode is published for readers first, so
+  # `current_mode/0` and `check_generation_allowed/0` (every admin screen's refresh, every
+  # generation) never wait on this server, which may be busy loading or unloading a model
+  # for a while.
+  defp apply_mode_transition(old_mode, new_mode) do
+    :persistent_term.put(@mode_key, new_mode)
+    do_mode_transition(old_mode, new_mode)
+  end
+
+  defp do_mode_transition(_old_mode, :daytime) do
     setting = Settings.get_setting()
 
     if setting do
@@ -342,7 +350,7 @@ defmodule AskDrive.Runtime.Mode do
     :ok
   end
 
-  defp apply_mode_transition(_old_mode, :standby) do
+  defp do_mode_transition(_old_mode, :standby) do
     setting = Settings.get_setting()
 
     if setting do
@@ -358,7 +366,7 @@ defmodule AskDrive.Runtime.Mode do
     :ok
   end
 
-  defp apply_mode_transition(_old_mode, :night_batch) do
+  defp do_mode_transition(_old_mode, :night_batch) do
     # Handled phase-by-phase in AskDrive.Batch.Scheduler
     :ok
   end

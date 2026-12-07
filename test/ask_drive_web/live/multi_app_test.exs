@@ -87,6 +87,34 @@ defmodule AskDriveWeb.MultiAppTest do
     assert has_element?(view, "#tab-metrics.border-indigo-600")
   end
 
+  test "a desk's name and description are saved from the desks list", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/admin?tab=apps")
+
+    view
+    |> form("#update-app-hr", %{"name" => "人事・労務窓口", "description" => "人事の相談"})
+    |> render_submit()
+
+    assert Apps.get_by_slug("hr").name == "人事・労務窓口"
+    assert has_element?(view, "#app-row-hr")
+  end
+
+  test "acting on a desk another administrator just deleted refreshes the list", %{conn: conn} do
+    {:ok, view, _html} = live(conn, ~p"/admin?tab=apps")
+    hr = Apps.get_by_slug("hr")
+    {:ok, _} = Apps.delete(hr)
+
+    view
+    |> form("#update-app-hr", %{"name" => "人事", "description" => ""})
+    |> render_submit()
+
+    assert render(view) =~ "この窓口はもうありません"
+    refute has_element?(view, "#app-row-hr")
+    render_hook(view, "delete_app", %{"id" => to_string(hr.id)})
+    render_hook(view, "add_app_admins", %{"app_slug" => "hr", "emails" => "a@example.com"})
+    render_hook(view, "remove_app_admin", %{"app_slug" => "hr", "user_id" => "1"})
+    assert render(view) =~ "この窓口はもうありません"
+  end
+
   test "platform admin creates an app; its admin page shows only app settings", %{conn: conn} do
     {:ok, view, html} = live(conn, ~p"/admin?tab=apps")
     assert html =~ "全体管理"

@@ -16,21 +16,71 @@ defmodule AskDrive.HealthCheck do
     GenServer.start_link(__MODULE__, opts, name: __MODULE__)
   end
 
+  @table :ask_drive_health_check
+  @default_ttl_ms 20_000
+
   @doc """
   Runs health checks and returns a summary map.
+
+  Called on every chat screen's mount and every admin screen's 5-second refresh, so with
+  several desks and people at once it mustn't make them wait on each other: the checks run
+  in the caller's process (not queued in this server), and a recent result for the same desk
+  and language is reused. Once it is older than the cache time it is still returned at once
+  while a fresh one is made in the background; only the very first call waits for the probes.
   """
   def check do
-    # Two provider probes with their own socket timeouts can outlast the default 5s call
-    # timeout; a slow health check must not crash the LiveView that asked for it.
-    # The checks run in this server's process, so tell it which app's providers to probe,
-    # and in which language the caller (the admin screen) wants the messages
-    GenServer.call(
-      __MODULE__,
-      {:check, AskDrive.Apps.current(), Gettext.get_locale(AskDriveWeb.Gettext)},
-      30_000
-    )
+    app = AskDrive.Apps.current()
+    locale = Gettext.get_locale(AskDriveWeb.Gettext)
+    # the desk's settings as of their last change: saving them (another provider, a new API
+    # key) shows its health at once instead of the cached one
+    key = {app && app.slug, locale, settings_version()}
+    now = System.monotonic_time(:millisecond)
+
+    case cached(key) do
+      {at, results} ->
+        if now - at > ttl_ms(), do: GenServer.cast(__MODULE__, {:refresh, key, app, locale})
+        results
+
+      nil ->
+        results = run_checks(app, locale)
+        store(key, results)
+        results
+    end
   catch
     :exit, _reason -> unavailable_results()
+  end
+
+  defp settings_version do
+    case load_setting() do
+      %{updated_at: at} -> at
+      _ -> nil
+    end
+  end
+
+  defp ttl_ms, do: Application.get_env(:ask_drive, :health_check_ttl_ms, @default_ttl_ms)
+
+  defp cached(key) do
+    if ttl_ms() > 0 do
+      case :ets.lookup(@table, key) do
+        [{^key, at, results}] -> {at, results}
+        [] -> nil
+      end
+    end
+  rescue
+    # the table isn't there (this server isn't running)
+    ArgumentError -> nil
+  end
+
+  defp store(key, results) do
+    :ets.insert(@table, {key, System.monotonic_time(:millisecond), results})
+  rescue
+    ArgumentError -> :ok
+  end
+
+  defp run_checks(app, locale) do
+    Gettext.with_locale(AskDriveWeb.Gettext, locale, fn ->
+      if app, do: AskDrive.Apps.with_app(app, &perform_checks/0), else: perform_checks()
+    end)
   end
 
   defp unavailable_results do
@@ -49,9 +99,10 @@ defmodule AskDrive.HealthCheck do
 
   @impl true
   def init(_opts) do
+    :ets.new(@table, [:named_table, :public, :set, read_concurrency: true])
     # Run initial check asynchronously after boot
     send(self(), :run_startup_check)
-    {:ok, %{status: :initializing, results: %{}}}
+    {:ok, %{status: :initializing, results: %{}, refreshing: MapSet.new()}}
   end
 
   @impl true
@@ -64,14 +115,28 @@ defmodule AskDrive.HealthCheck do
     {:noreply, %{state | status: :ready, results: results}}
   end
 
+  def handle_info({:refreshed, key}, state),
+    do: {:noreply, %{state | refreshing: MapSet.delete(state.refreshing, key)}}
+
+  # one background refresh per desk and language at a time, each in its own process so a
+  # desk whose provider is slow to answer doesn't hold up the others
   @impl true
-  def handle_call({:check, app, locale}, _from, state) do
-    results =
-      Gettext.with_locale(AskDriveWeb.Gettext, locale, fn ->
-        if app, do: AskDrive.Apps.with_app(app, &perform_checks/0), else: perform_checks()
+  def handle_cast({:refresh, key, app, locale}, state) do
+    if MapSet.member?(state.refreshing, key) do
+      {:noreply, state}
+    else
+      server = self()
+
+      Task.start(fn ->
+        try do
+          store(key, run_checks(app, locale))
+        after
+          send(server, {:refreshed, key})
+        end
       end)
 
-    {:reply, results, %{state | results: results}}
+      {:noreply, %{state | refreshing: MapSet.put(state.refreshing, key)}}
+    end
   end
 
   defp perform_checks do

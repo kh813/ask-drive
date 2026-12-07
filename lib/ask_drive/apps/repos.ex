@@ -90,8 +90,9 @@ defmodule AskDrive.Apps.Repos do
   end
 
   defp start_repo(slug, path) do
+    # several people asking the same desk at once, plus its batch and the admin screens
     opts =
-      [name: nil, database: path, pool_size: 3]
+      [name: nil, database: path, pool_size: 6]
       |> Keyword.merge(Application.get_env(:ask_drive, :app_repo_opts, []))
 
     # Started unlinked and monitored: one app's database failing mustn't take the others

@@ -120,13 +120,11 @@ defmodule AskDrive.QA do
         nil
 
       %AnswerCache{} = cache ->
-        # Increment hit count
-        cache
-        |> AnswerCache.changeset(%{
-          hit_count: cache.hit_count + 1,
-          last_hit_at: DateTime.utc_now()
-        })
-        |> Repo.update()
+        # counted in the database: two people asking the same question at once both count
+        Repo.update_all(from(c in AnswerCache, where: c.id == ^cache.id),
+          inc: [hit_count: 1],
+          set: [last_hit_at: DateTime.utc_now() |> DateTime.truncate(:second)]
+        )
 
         cache.qa_pair
     end
