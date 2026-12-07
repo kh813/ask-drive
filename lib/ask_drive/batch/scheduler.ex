@@ -1123,9 +1123,13 @@ defmodule AskDrive.Batch.Scheduler do
     ArgumentError -> :ok
   end
 
-  # A question the asker followed up on was answered from these chunks' QA pair already, and
-  # it didn't settle it (F-433): only a QA pair made after the follow-up resolves it.
-  defp answered_after_follow_up(%{followed_up_at: nil}), do: dynamic(true)
+  # Only a QA pair made after the question resolves it: one there already was there when it
+  # was asked, and didn't answer it. A question the asker followed up on was answered from
+  # these chunks' QA pair already, and it didn't settle it (F-433): only a QA pair made after
+  # the follow-up resolves it.
+  defp answered_after_follow_up(%{followed_up_at: nil, asked_at: at}),
+    do: dynamic([q], q.inserted_at > ^at)
+
   defp answered_after_follow_up(%{followed_up_at: at}), do: dynamic([q], q.inserted_at > ^at)
 
   defp run_phase_6_verify(batch_run, _setting, deadline_reached?) do
@@ -1133,12 +1137,10 @@ defmodule AskDrive.Batch.Scheduler do
     Logger.info("Batch ##{batch_run.id} - [Phase 6: Verify] starting...")
     Progress.start_phase("verify", 0)
 
-    # Resolve question_log entries whose candidate chunks now have active QAs (11-3)
-    unresolved_logs =
-      Repo.all(
-        from q in AskDrive.QA.QuestionLog,
-          where: is_nil(q.resolved_at)
-      )
+    # Resolve the unresolved questions (those the prepared answers didn't answer) whose
+    # candidate chunks now have QA made since (11-3). Answered from a QA pair (Tier 0/1) and
+    # not followed up counts as solved by itself (F-1413), without a resolved_at.
+    unresolved_logs = Repo.all(AskDrive.QA.unresolved_query())
 
     resolved_count =
       Enum.reduce(unresolved_logs, 0, fn log, acc ->
@@ -1252,7 +1254,10 @@ defmodule AskDrive.Batch.Scheduler do
   # to daytime re-warms it; an ingest-only run never left daytime, so do it here.
   defp rewarm_embedding(setting) do
     if Mode.current_mode() == :daytime do
-      Task.start(fn -> LLM.prewarm_embedding(setting.embed_model, setting: setting) end)
+      # in this desk's context: its usage is logged in its own database
+      Task.start(
+        AskDrive.Apps.bind(fn -> LLM.prewarm_embedding(setting.embed_model, setting: setting) end)
+      )
     end
   end
 

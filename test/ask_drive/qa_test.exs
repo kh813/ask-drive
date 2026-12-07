@@ -35,6 +35,31 @@ defmodule AskDrive.QATest do
     assert_in_delta sim, 1.0, 0.001
   end
 
+  test "stale QA is found only when asked for (serve_stale_qa, F-504)" do
+    {:ok, doc} =
+      %Document{}
+      |> Document.changeset(%{
+        drive_file_id: "doc_stale",
+        name: "a.pdf",
+        mime_type: "application/pdf"
+      })
+      |> Repo.insert()
+
+    vec = for i <- 1..1024, do: if(i == 1, do: 1.0, else: 0.0)
+
+    {:ok, qa} =
+      QA.save_qa_pair_with_embedding(
+        %{document_id: doc.id, question: "q", answer: "a", source_hash: "h", generated_by: "m"},
+        vec
+      )
+
+    {:ok, _} = qa |> AskDrive.QA.QAPair.changeset(%{status: "stale"}) |> Repo.update()
+
+    assert QA.search_qa_vectors(vec, 2) == []
+    assert [{%{id: id, status: "stale"}, _}] = QA.search_qa_vectors(vec, 2, include_stale: true)
+    assert id == qa.id
+  end
+
   test "get_cached_answer and put_cached_answer manage Tier 0 cache" do
     {:ok, doc} =
       %Document{}

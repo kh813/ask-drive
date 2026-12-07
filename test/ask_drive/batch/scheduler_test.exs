@@ -285,6 +285,50 @@ defmodule AskDrive.Batch.SchedulerTest do
       assert %{chunks: 0} = Scheduler.remaining()
     end
 
+    test "a question is resolved by QA made after it, not by QA there already", %{
+      doc: doc,
+      done: done,
+      todo: todo
+    } do
+      {:ok, _} =
+        AskDrive.QA.create_qa_pair(%{
+          document_id: doc.id,
+          chunk_id: done.id,
+          question: "既存",
+          answer: "既存",
+          status: "active",
+          generated_by: "m",
+          source_hash: "r0"
+        })
+
+      asked = DateTime.utc_now() |> DateTime.add(-60) |> DateTime.truncate(:second)
+
+      log = fn chunk_id ->
+        %AskDrive.QA.QuestionLog{}
+        |> AskDrive.QA.QuestionLog.changeset(%{
+          question: "質問 #{chunk_id}",
+          tier_reached: 2,
+          candidate_chunk_ids: [chunk_id],
+          asked_at: asked
+        })
+        |> Repo.insert!()
+      end
+
+      # the existing QA was made before the question (it didn't answer it)
+      Repo.update_all(AskDrive.QA.QAPair, set: [inserted_at: DateTime.add(asked, -3600)])
+      old = log.(done.id)
+      new = log.(todo.id)
+
+      AskDrive.StubOllama.put_generate_pieces([
+        ~s([{"question": "勤務時間は？", "answer": "9時から18時。"}])
+      ])
+
+      {:ok, _} = Scheduler.run_batch()
+
+      refute Repo.reload!(old).resolved_at
+      assert Repo.reload!(new).resolved_at
+    end
+
     test "QA of a removed chunk goes, with its vector; other QA stays", %{doc: doc, done: done} do
       {:ok, orphan} =
         AskDrive.QA.create_qa_pair(%{

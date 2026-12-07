@@ -446,10 +446,8 @@ defmodule AskDrive.SSL do
   Catches what parsing can't, such as a key type or format the TLS stack rejects.
   """
   def handshake_test(cert_pem, key_pem, chain_pem \\ "") do
-    dir = Path.join(System.tmp_dir!(), "askdrive_ssl_test_#{System.unique_integer([:positive])}")
-    File.mkdir_p!(dir)
     # the private key is written here for a moment: only this server's user may read it
-    File.chmod!(dir, 0o700)
+    dir = private_tmp_dir("askdrive_ssl_test")
 
     try do
       File.write!(path(dir, "cert.pem"), cert_pem)
@@ -630,6 +628,8 @@ defmodule AskDrive.SSL do
     staging = Path.join(ssl_dir(), "staging")
     File.rm_rf!(staging)
     File.mkdir_p!(staging)
+    # the key is readable by this user only, from the moment it is written
+    File.chmod!(staging, 0o700)
     File.write!(path(staging, "cert.pem"), cert)
     File.write!(path(staging, "key.pem"), key)
     File.chmod!(path(staging, "key.pem"), 0o600)
@@ -716,5 +716,18 @@ defmodule AskDrive.SSL do
             nil
         end
     end
+  end
+
+  @doc """
+  A new directory under the system's temporary directory that only this user can open, for
+  private keys written for a moment. Its name can't be guessed, and it must not exist yet (a
+  directory another local user made beforehand is not used).
+  """
+  def private_tmp_dir(prefix) do
+    name = prefix <> "_" <> Base.url_encode64(:crypto.strong_rand_bytes(12), padding: false)
+    dir = Path.join(System.tmp_dir!(), name)
+    :ok = File.mkdir(dir)
+    File.chmod!(dir, 0o700)
+    dir
   end
 end

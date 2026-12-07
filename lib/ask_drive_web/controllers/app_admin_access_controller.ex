@@ -78,11 +78,10 @@ defmodule AskDriveWeb.AppAdminAccessController do
   def release(conn, _params) do
     app = conn.assigns.app
     tokens = get_session(conn, AppAdminAccess.session_key()) || %{}
-    # the desk's admin screen open in other tabs reconnects with the session as it is now,
-    # without the desk's rights (it keeps them otherwise until the elevation expires)
-    AskDriveWeb.UserAuth.disconnect_live_views(conn)
-
+    # the desk's admin screen open in this browser's other tabs closes (it keeps the rights
+    # otherwise until the elevation expires)
     conn
+    |> AskDriveWeb.UserAuth.close_admin_views({:app, app.slug}, tokens[app.slug])
     |> put_session(AppAdminAccess.session_key(), Map.delete(tokens, app.slug))
     |> put_flash(:info, "窓口「#{app.name}」の管理画面から出ました。")
     |> redirect(to: "/" <> app.slug)

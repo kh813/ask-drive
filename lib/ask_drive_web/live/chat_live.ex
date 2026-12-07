@@ -1047,6 +1047,17 @@ defmodule AskDriveWeb.ChatLive do
                                 {msg.content}
                               </div>
 
+                              <div
+                                :if={msg.qa_pair && Map.get(msg.qa_pair, :status) == "stale"}
+                                id={"stale-warning-#{msg.id}"}
+                                class="flex items-start gap-1.5 rounded-lg bg-amber-50 dark:bg-amber-950/40 text-amber-800 dark:text-amber-300 px-2.5 py-1.5 text-xs"
+                              >
+                                <.icon name="hero-exclamation-triangle" class="w-4 h-4 shrink-0" />
+                                {gettext(
+                                  "The document this answer came from has changed since. It may be out of date: check the document."
+                                )}
+                              </div>
+
                               <%= if msg.qa_pair do %>
                                 <div class="pt-2 border-t border-zinc-200/50 dark:border-zinc-800/80 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-500">
                                   <div class="flex items-center gap-2">

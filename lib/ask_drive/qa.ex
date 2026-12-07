@@ -73,7 +73,10 @@ defmodule AskDrive.QA do
   @doc """
   Vector search on `vec_qa_pairs` (Tier 1 search).
   """
-  def search_qa_vectors(query_embedding, limit \\ 5) when is_list(query_embedding) do
+  def search_qa_vectors(query_embedding, limit \\ 5, opts \\ []) when is_list(query_embedding) do
+    # stale QA only when the desk serves it with a warning (serve_stale_qa, F-504)
+    statuses = if opts[:include_stale], do: ["active", "stale"], else: ["active"]
+
     json_vec = Vector.to_json(query_embedding)
 
     sql = """
@@ -93,7 +96,7 @@ defmodule AskDrive.QA do
         qas =
           Repo.all(
             from q in QAPair,
-              where: q.id in ^qa_ids and q.status == "active",
+              where: q.id in ^qa_ids and q.status in ^statuses,
               preload: [:document, :chunk]
           )
 

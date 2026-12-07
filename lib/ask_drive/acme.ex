@@ -244,8 +244,7 @@ defmodule AskDrive.ACME do
 
   @doc "A new RSA 2048 key and a CSR (DER) for `hostname`, made with openssl."
   def generate_csr(hostname) do
-    dir = Path.join(System.tmp_dir!(), "askdrive-acme-#{System.unique_integer([:positive])}")
-    File.mkdir_p!(dir)
+    dir = AskDrive.SSL.private_tmp_dir("askdrive-acme")
     cnf = Path.join(dir, "csr.cnf")
 
     File.write!(cnf, """

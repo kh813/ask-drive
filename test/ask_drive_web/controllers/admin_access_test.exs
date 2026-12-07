@@ -19,6 +19,15 @@ defmodule AskDriveWeb.AdminAccessTest do
   end
 
   describe "without LDAP: a recent sign-in is the proof of identity" do
+    test "leaving Platform Admin closes it in this browser's other tabs", %{boss: boss} do
+      conn = signed_in(boss, System.system_time(:second)) |> get(~p"/admin/elevate")
+      {:ok, admin, _} = live(recycle(conn), ~p"/admin")
+
+      released = conn |> recycle() |> get("/admin/release")
+      assert redirected_to(released)
+      assert_redirect(admin, "/")
+    end
+
     test "signed in just now: straight into Platform Admin", %{boss: boss} do
       conn = signed_in(boss, System.system_time(:second)) |> get(~p"/admin/elevate")
       assert redirected_to(conn) == ~p"/admin"

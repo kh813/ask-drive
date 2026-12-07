@@ -94,7 +94,15 @@ defmodule AskDrive.Accounts.AppAdminAccess do
   @doc "The session key holding the per-app elevation tokens."
   def session_key, do: "app_admin_elevations"
 
-  defp token(user), do: %{"at" => System.system_time(:second), "user" => user.id}
+  # "n" tells this session's elevation from another one of the same user (leaving the admin
+  # screen closes it only in this browser's tabs)
+  defp token(user) do
+    %{
+      "at" => System.system_time(:second),
+      "user" => user.id,
+      "n" => Base.url_encode64(:crypto.strong_rand_bytes(9), padding: false)
+    }
+  end
 
   # --- Administrators --------------------------------------------------------------
 

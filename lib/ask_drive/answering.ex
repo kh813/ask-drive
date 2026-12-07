@@ -103,10 +103,20 @@ defmodule AskDrive.Answering do
 
       tier1_match =
         if embedding do
-          case Enum.reject(QA.search_qa_vectors(embedding, 3), fn {qa, _} ->
-                 qa.id in exclude_qa_ids
-               end) do
-            [{best_qa, sim} | _] when sim >= tier1_threshold ->
+          candidates =
+            embedding
+            |> QA.search_qa_vectors(3, include_stale: setting.serve_stale_qa == true)
+            |> Enum.reject(fn {qa, _} -> qa.id in exclude_qa_ids end)
+
+          # a current QA close enough wins over a stale one (served only with a warning)
+          best =
+            Enum.find(candidates, fn {qa, sim} ->
+              qa.status == "active" and sim >= tier1_threshold
+            end) ||
+              List.first(candidates)
+
+          case best do
+            {best_qa, sim} when sim >= tier1_threshold ->
               if best_qa.status == "active" or
                    (best_qa.status == "stale" and setting.serve_stale_qa) do
                 # Update answer cache for future Tier 0 instant hit (a follow-up's wording

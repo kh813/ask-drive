@@ -121,9 +121,8 @@ defmodule AskDriveWeb.UserAuth do
   Drops the session and returns to the login page.
   """
   def log_out_user(conn) do
-    disconnect_live_views(conn)
-
     conn
+    |> disconnect_live_views()
     |> renew_session()
     |> redirect(to: ~p"/login")
   end
@@ -146,23 +145,59 @@ defmodule AskDriveWeb.UserAuth do
   Drops administrator rights while keeping the user signed in.
   """
   def release_elevation(conn) do
-    disconnect_live_views(conn)
-
     conn
+    |> close_admin_views(:platform, get_session(conn, @elevated_at_key))
     |> delete_session(@elevated_at_key)
     |> delete_session(@elevated_user_key)
     |> assign(:admin_elevated?, false)
     |> assign(:admin_elevation_expires_at, nil)
   end
 
-  # The user's open LiveViews (admin screens in other tabs) reconnect, and mount again with
-  # the session as it is now: without rights released or a sign-out, they don't keep them
-  @doc false
-  def disconnect_live_views(conn) do
-    if id = get_session(conn, :live_socket_id),
-      do: AskDriveWeb.Endpoint.broadcast(id, "disconnect", %{})
+  @doc """
+  Closes the admin screens this browser has open with the elevation being given up (`scope`
+  :platform or `{:app, slug}`, `marker` the elevation's session value), as a LiveView keeps
+  the rights of its mount: only these, not the user's chats or other devices' screens.
+  Sent with the response, which carries the new cookie.
+  """
+  def close_admin_views(conn, _scope, nil), do: conn
 
-    :ok
+  def close_admin_views(conn, scope, marker) do
+    case get_session(conn, @session_key) do
+      nil ->
+        conn
+
+      user_id ->
+        register_before_send(conn, fn conn ->
+          Phoenix.PubSub.broadcast(
+            AskDrive.PubSub,
+            admin_release_topic(user_id),
+            {:admin_released, scope, marker}
+          )
+
+          conn
+        end)
+    end
+  end
+
+  @doc "Where an admin screen hears that its elevation was given up in this browser."
+  def admin_release_topic(user_id), do: "admin_release:#{user_id}"
+
+  # The user's open LiveViews reconnect, and mount again with the session as it is now: after
+  # a sign-out, they don't keep it
+  @doc false
+  # Sent with the response, which carries the new cookie: a tab reconnecting at once doesn't
+  # get there first with the old one.
+  def disconnect_live_views(conn) do
+    case get_session(conn, :live_socket_id) do
+      nil ->
+        conn
+
+      id ->
+        register_before_send(conn, fn conn ->
+          AskDriveWeb.Endpoint.broadcast(id, "disconnect", %{})
+          conn
+        end)
+    end
   end
 
   defp renew_session(conn) do

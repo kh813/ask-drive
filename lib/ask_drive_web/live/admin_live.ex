@@ -41,6 +41,15 @@ defmodule AskDriveWeb.AdminLive do
       if socket.assigns.live_action == :platform,
         do: Phoenix.PubSub.subscribe(AskDrive.PubSub, AskDrive.Updates.Server.topic())
 
+      # its elevation given up in this browser (another tab): this screen closes
+      if user = socket.assigns[:current_user],
+        do:
+          user.id &&
+            Phoenix.PubSub.subscribe(
+              AskDrive.PubSub,
+              AskDriveWeb.UserAuth.admin_release_topic(user.id)
+            )
+
       # a Let's Encrypt run's steps (F-1012), on the platform screen
       if socket.assigns.live_action == :platform,
         do: Phoenix.PubSub.subscribe(AskDrive.PubSub, AskDrive.ACME.Renewal.topic())
@@ -543,6 +552,27 @@ defmodule AskDriveWeb.AdminLive do
 
   # anything else (a late reply from a finished task, a broadcast this screen doesn't use)
   # mustn't take the admin screen down
+  def handle_info({:admin_released, scope, marker}, socket) do
+    released? =
+      case scope do
+        :platform ->
+          socket.assigns.scope == :platform and socket.assigns[:admin_elevated_at] == marker
+
+        {:app, slug} ->
+          socket.assigns.scope != :platform and match?(%{slug: ^slug}, socket.assigns[:app]) and
+            socket.assigns[:app_admin_token] == marker
+      end
+
+    if released? do
+      to = if scope == :platform, do: ~p"/", else: "/" <> elem(scope, 1)
+
+      {:noreply,
+       socket |> put_flash(:info, gettext("You left the admin screen.")) |> redirect(to: to)}
+    else
+      {:noreply, socket}
+    end
+  end
+
   def handle_info(_message, socket), do: {:noreply, socket}
 
   # --- Apps (platform scope, spec 6.11) ---------------------------------------

@@ -5,7 +5,7 @@ defmodule AskDrive.Apps.App do
 
   # Paths the router already uses (or may use) at the top level
   @reserved ~w(admin auth login logout dev assets images fonts live phoenix api health
-               favicon.ico robots.txt static uploads apps new settings)
+               favicon.ico robots.txt static uploads apps new settings setup locale)
 
   schema "apps" do
     field :slug, :string

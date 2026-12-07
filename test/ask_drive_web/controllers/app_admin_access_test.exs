@@ -30,18 +30,23 @@ defmodule AskDriveWeb.AppAdminAccessTest do
       assert html =~ "人事部窓口"
     end
 
-    test "leaving the admin screen closes it in the user's other tabs too", %{owner: owner} do
-      topic = "users_sessions:#{owner.id}"
+    test "leaving the admin screen closes it in this browser's other tabs, not the chats", %{
+      owner: owner
+    } do
+      conn = signed_in(owner, System.system_time(:second)) |> get("/hr/admin/elevate")
+      {:ok, admin, _} = live(recycle(conn), "/hr/admin")
+      {:ok, chat, _} = live(recycle(conn), "/hr")
 
-      conn =
-        signed_in(owner, System.system_time(:second))
-        |> Plug.Conn.put_session(:live_socket_id, topic)
-        |> get("/hr/admin/elevate")
+      # the same user elevated in another browser keeps its screen
+      other = signed_in(owner, System.system_time(:second)) |> get("/hr/admin/elevate")
+      {:ok, other_admin, _} = live(recycle(other), "/hr/admin")
 
-      AskDriveWeb.Endpoint.subscribe(topic)
-      conn = conn |> recycle() |> get("/hr/admin/release")
-      assert redirected_to(conn) == "/hr"
-      assert_receive %Phoenix.Socket.Broadcast{topic: ^topic, event: "disconnect"}
+      released = conn |> recycle() |> get("/hr/admin/release")
+      assert redirected_to(released) == "/hr"
+
+      assert_redirect(admin, "/hr")
+      assert render(chat)
+      assert render(other_admin)
     end
 
     test "signed in long ago: asked to sign in again, which returns here", %{owner: owner} do

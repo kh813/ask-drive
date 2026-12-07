@@ -378,11 +378,6 @@ defmodule AskDrive.Updates.Server do
     File.rm_rf(Path.join(root(), "_build/prod/rel/ask_drive.next"))
     DbGuard.cancel_restore()
 
-    if state.resume do
-      resume = encode_resume(state.resume)
-      Task.start(fn -> resume(%{"resume" => resume}) end)
-    end
-
     GoogleChat.send_async("""
     ⚠️ *AskDrive のアップデートを中止しました*
     #{message}
@@ -391,7 +386,15 @@ defmodule AskDrive.Updates.Server do
     """)
 
     state = log(state, "=== 中止しました: #{message} ===")
-    enter(%{state | message: message <> "。稼働中のサーバーはそのままです。"}, :failed)
+    state = enter(%{state | message: message <> "。稼働中のサーバーはそのままです。"}, :failed)
+
+    # after leaving the waiting phase: the batches resumed now must not find a restart pending
+    if state.resume do
+      resume = encode_resume(state.resume)
+      Task.start(fn -> resume(%{"resume" => resume}) end)
+    end
+
+    state
   end
 
   defp do_restart(state) do

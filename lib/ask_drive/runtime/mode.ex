@@ -363,13 +363,16 @@ defmodule AskDrive.Runtime.Mode do
 
       # 2. Pre-warm and keep the embedding model resident so the first question of the day
       #    does not pay the load time (R-104). Also a no-op for remote providers (R-107).
-      Task.start(fn ->
-        try do
-          LLM.prewarm_embedding(setting.embed_model, setting: setting)
-        rescue
-          _ -> :ok
-        end
-      end)
+      # in the desk's context: its usage is logged in its own database
+      Task.start(
+        AskDrive.Apps.bind(fn ->
+          try do
+            LLM.prewarm_embedding(setting.embed_model, setting: setting)
+          rescue
+            _ -> :ok
+          end
+        end)
+      )
     end
 
     :ok
