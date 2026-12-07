@@ -75,7 +75,8 @@ defmodule AskDrive.Updates.Server do
       message: nil,
       log: [],
       port: nil,
-      resume: nil
+      resume: nil,
+      preparing: nil
     }
   end
 
@@ -162,6 +163,16 @@ defmodule AskDrive.Updates.Server do
   end
 
   def handle_info(:poll, state), do: {:noreply, state}
+
+  def handle_info({ref, result}, %{preparing: ref} = state) when is_reference(ref) do
+    Process.demonitor(ref, [:flush])
+    state = %{state | preparing: nil}
+
+    case result do
+      :ok -> {:noreply, do_restart(state)}
+      {:error, message} -> {:noreply, abort(state, message)}
+    end
+  end
 
   def handle_info(:halt, state) do
     restart_fun().()
@@ -279,14 +290,29 @@ defmodule AskDrive.Updates.Server do
     end
   end
 
-  defp restart(state) do
-    case prepare(kind(state.from, state.to), state.from, state.by) do
-      :ok ->
-        do_restart(state)
+  # The backup before the restart (prepare/3) copies every database and can take minutes:
+  # it runs in a task so that the server keeps answering (status/0 from every admin page,
+  # restart_now/0), and the restart follows when it is done.
+  defp restart(%{preparing: ref} = state) when ref != nil, do: state
 
-      {:error, message} ->
-        abort(state, message)
-    end
+  defp restart(state) do
+    %{from: from, to: to, by: by} = state
+
+    task =
+      Task.async(fn ->
+        try do
+          prepare(kind(from, to), from, by)
+        rescue
+          e -> {:error, "アップデート前の準備に失敗しました: " <> Exception.message(e)}
+        catch
+          kind, reason -> {:error, "アップデート前の準備に失敗しました: #{inspect({kind, reason})}"}
+        end
+      end)
+
+    enter(
+      %{state | preparing: task.ref, message: "再起動の前に、データベースのバックアップを取っています"},
+      :waiting_batch
+    )
   end
 
   @doc false

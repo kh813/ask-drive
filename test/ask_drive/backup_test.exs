@@ -30,6 +30,17 @@ defmodule AskDrive.BackupTest do
       assert File.stat!(dest).size > 0
     end
 
+    test "backup_current/1 copies only the database of the desk in context" do
+      tmp_dir =
+        Path.join(System.tmp_dir!(), "ask_drive_backup_cur_#{System.unique_integer([:positive])}")
+
+      on_exit(fn -> File.rm_rf(tmp_dir) end)
+
+      assert {:ok, path} = Backup.backup_current(tmp_dir)
+      assert [^path] = Path.wildcard(Path.join(tmp_dir, "*.db"))
+      assert Path.basename(path) =~ ~r/^platform_\d{8}_\d{6}\.db$/
+    end
+
     test "backup_all/1 backs up databases and cleans up old ones" do
       tmp_dir =
         Path.join(

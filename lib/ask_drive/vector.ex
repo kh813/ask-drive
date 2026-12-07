@@ -73,6 +73,9 @@ defmodule AskDrive.Vector do
       """)
 
       Repo.query!("UPDATE chunks SET embedding = NULL;")
+      # every document goes through indexing again at the next batch, which embeds its
+      # chunks with the new model (they keep their rows and QA: only the vectors change)
+      Repo.query!("UPDATE documents SET index_version = 0 WHERE status = 'indexed';")
       Repo.query!("UPDATE qa_pairs SET question_embedding = NULL, status = 'stale';")
       # Cached answers point at QA pairs that are now stale, so they must not be served.
       Repo.query!("DELETE FROM answer_cache;")

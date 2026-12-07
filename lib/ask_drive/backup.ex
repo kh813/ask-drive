@@ -64,6 +64,27 @@ defmodule AskDrive.Backup do
   end
 
   @doc """
+  Backs up only the database of the desk in context (the platform database for the first
+  desk, which shares it), for the end of that desk's batch: each desk's run copies its own
+  database once, instead of every desk's run copying every database.
+  """
+  def backup_current(target_dir \\ nil) do
+    dest_dir = target_dir || default_backup_dir()
+    File.mkdir_p!(dest_dir)
+    timestamp = Calendar.strftime(DateTime.utc_now(), "%Y%m%d_%H%M%S")
+
+    name =
+      case Apps.current() do
+        %{primary: false, slug: slug} -> "app_#{slug}_#{timestamp}.db"
+        _ -> "platform_#{timestamp}.db"
+      end
+
+    result = backup_current_db(Path.join(dest_dir, name))
+    if match?({:ok, _}, result), do: cleanup_old_backups(dest_dir, 7)
+    result
+  end
+
+  @doc """
   Runs `VACUUM INTO` on the database currently active in the dynamic repo context.
   If SQLite cannot VACUUM because a transaction or sandbox lock is active, falls back
   to consistent file snapshot.

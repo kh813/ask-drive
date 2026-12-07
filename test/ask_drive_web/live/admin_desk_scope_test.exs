@@ -105,6 +105,24 @@ defmodule AskDriveWeb.AdminDeskScopeTest do
     assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
   end
 
+  test "the platform screen doesn't change the first desk's own data" do
+    admin = user_fixture(admin_eligible: true)
+    {:ok, view, _html} = live(build_conn() |> log_in_admin(admin), "/admin")
+    before = AskDrive.Settings.platform_setting!()
+
+    render_hook(view, "save_settings", %{
+      "setting" => %{"embed_model" => "other-model", "maintenance_message" => "x"}
+    })
+
+    render_hook(view, "toggle_feature", %{"feature" => "maintenance_mode", "on" => "true"})
+    render_hook(view, "trigger_batch", %{})
+
+    after_save = AskDrive.Settings.platform_setting!()
+    assert after_save.embed_model == before.embed_model
+    assert after_save.maintenance_mode == before.maintenance_mode
+    refute AskDrive.Batch.Scheduler.running?()
+  end
+
   describe "an open admin screen keeps checking its rights (N-618)" do
     test "a desk admin taken off the desk is sent away on the next event or tick", %{
       conn: conn,

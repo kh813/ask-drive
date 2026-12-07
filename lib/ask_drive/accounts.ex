@@ -215,7 +215,16 @@ defmodule AskDrive.Accounts do
   Fetches a user by id, or nil.
   """
   def get_user(nil), do: nil
-  def get_user(id), do: on_platform(fn -> Repo.get(User, id) end)
+  def get_user(id) when is_integer(id), do: on_platform(fn -> Repo.get(User, id) end)
+
+  def get_user(id) when is_binary(id) do
+    case Integer.parse(id) do
+      {n, ""} -> get_user(n)
+      _ -> nil
+    end
+  end
+
+  def get_user(_), do: nil
 
   @doc """
   Fetches a user by email address (case-insensitive), or nil.
@@ -328,6 +337,8 @@ defmodule AskDrive.Accounts do
   `ASK_DRIVE_ADMIN_EMAILS` can't be revoked here: it would be granted again at the next
   sign-in, so it has to be removed from `.env.prod`.
   """
+  def set_admin_eligible(_actor, nil, _eligible), do: {:error, :not_found}
+
   def set_admin_eligible(%User{} = actor, %User{} = user, eligible) when is_boolean(eligible) do
     with :ok <- if(eligible, do: ensure_not_self(actor, user), else: :ok),
          :ok <- ensure_not_fixed_by_env(user, eligible) do
@@ -339,6 +350,8 @@ defmodule AskDrive.Accounts do
   Activates or deactivates a user, with the same last-eligible-account protection as
   `set_admin_eligible/3`.
   """
+  def update_user_status(_actor, nil, _status), do: {:error, :not_found}
+
   def update_user_status(%User{} = actor, %User{} = user, status) do
     with :ok <- ensure_not_self(actor, user),
          {:ok, updated} <- guarded_update(user, user.admin_eligible, status, %{status: status}) do

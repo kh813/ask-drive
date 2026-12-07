@@ -172,8 +172,15 @@ defmodule AskDrive.ClientCerts do
 
   def delete_group(id) do
     case PlatformRepo.get(Group, id) do
-      nil -> :ok
-      group -> {:ok, _} = PlatformRepo.delete(group)
+      nil ->
+        :ok
+
+      group ->
+        serials =
+          PlatformRepo.all(from c in Cert, where: c.group_id == ^group.id, select: c.serial)
+
+        {:ok, _} = PlatformRepo.delete(group)
+        Enum.each(serials, &revoked_now/1)
     end
 
     :ok
@@ -391,11 +398,33 @@ defmodule AskDrive.ClientCerts do
         {:error, :not_found}
 
       cert ->
-        cert
-        |> Ecto.Changeset.change(revoked_at: now(), revoked_by: revoked_by)
-        |> PlatformRepo.update()
+        with {:ok, revoked} <-
+               cert
+               |> Ecto.Changeset.change(revoked_at: now(), revoked_by: revoked_by)
+               |> PlatformRepo.update() do
+          revoked_now(revoked.serial)
+          {:ok, revoked}
+        end
     end
   end
+
+  @doc """
+  The PubSub topic of the pages open on a device with this certificate: told when it is
+  revoked or deleted, so they close at once instead of at their next reconnect.
+  """
+  def topic(serial), do: "client_cert:" <> serial
+
+  defp revoked_now(serial),
+    do: Phoenix.PubSub.broadcast(AskDrive.PubSub, topic(serial), :client_cert_revoked)
+
+  @doc "The serial of a certificate (DER), as stored; nil when it can't be read."
+  def serial(der) when is_binary(der) do
+    serial_of(der)
+  rescue
+    _ -> nil
+  end
+
+  def serial(_), do: nil
 
   # --- Checking a peer certificate -------------------------------------------------------
 

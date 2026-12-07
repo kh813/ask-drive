@@ -930,11 +930,32 @@ defmodule AskDrive.Batch.Scheduler do
   defp now_s, do: DateTime.utc_now() |> DateTime.truncate(:second)
 
   # QA (and, if enabled, structured fields) for one chunk: {:ok, QA saved} or {:error, reason}
+  defp drop_stale_qa(chunk) do
+    ids =
+      Repo.all(
+        from q in QAPair,
+          where: q.chunk_id == ^chunk.id and q.status == "stale",
+          select: q.id
+      )
+
+    if ids != [] do
+      Repo.transaction(fn ->
+        Enum.each(ids, &Repo.query!("DELETE FROM vec_qa_pairs WHERE qa_pair_id = ?", [&1]))
+        Repo.delete_all(from q in QAPair, where: q.id in ^ids)
+      end)
+    end
+  end
+
   defp generate_chunk(chunk, setting) do
     # 1. Generate QA pairs
     result =
       case QA.generate_for_chunk(chunk, LLM.generation_model(setting), setting.batch_num_ctx) do
         {:ok, qa_list} ->
+          # the chunk's stale QA is replaced by the new one: left in place, it would keep
+          # the chunk in the queue (stale QA means "generate again") every night, adding
+          # another set each time
+          if qa_list != [], do: drop_stale_qa(chunk)
+
           saved =
             Enum.map(qa_list, fn item ->
               {:ok, qa_pair} =
@@ -1146,7 +1167,8 @@ defmodule AskDrive.Batch.Scheduler do
     # Perform WAL checkpoint, automated database backup, and temp cleanup after batch completion
     try do
       AskDrive.Backup.checkpoint_wal(:truncate)
-      AskDrive.Backup.backup_all()
+      # this desk's database only (each desk's batch backs up its own)
+      AskDrive.Backup.backup_current()
       AskDrive.Cleanup.clean_temp_files()
     rescue
       e ->

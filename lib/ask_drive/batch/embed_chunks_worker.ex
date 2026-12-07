@@ -114,7 +114,7 @@ defmodule AskDrive.Batch.EmbedChunksWorker do
   re-embedded (spec F-335). What matters is the same text with chunks present.
   """
   def index_text(%Document{} = doc, text, hash, setting) do
-    if doc.content_hash == hash and has_chunks?(doc) do
+    if doc.content_hash == hash and has_chunks?(doc) and not missing_embeddings?(doc) do
       Documents.mark_indexed(doc, hash, text)
       {:ok, :unchanged}
     else
@@ -123,6 +123,11 @@ defmodule AskDrive.Batch.EmbedChunksWorker do
   end
 
   defp has_chunks?(doc), do: Repo.exists?(from c in Chunk, where: c.document_id == ^doc.id)
+
+  # after the embedding model changed (Vector.rebuild_index/1), the chunks are there but
+  # their vectors aren't
+  defp missing_embeddings?(doc),
+    do: Repo.exists?(from c in Chunk, where: c.document_id == ^doc.id and is_nil(c.embedding))
 
   @doc """
   Chunks `text` and brings the document's chunks up to date incrementally (spec F-336):
@@ -136,7 +141,14 @@ defmodule AskDrive.Batch.EmbedChunksWorker do
     existing = Repo.all(from c in Chunk, where: c.document_id == ^doc.id, order_by: c.position)
     {plan, removed} = plan_chunks(chunks_data, existing)
 
-    new_texts = for {:new, data} <- plan, do: data.content
+    # new chunks, and kept ones whose vector was cleared (another embedding model)
+    new_texts =
+      for item <- plan, match?({:new, _}, item) or match?({:reembed, _, _}, item) do
+        case item do
+          {:new, data} -> data.content
+          {:reembed, _chunk, data} -> data.content
+        end
+      end
 
     case embed_in_batches(new_texts, setting) do
       {:ok, embeddings} ->
@@ -161,8 +173,12 @@ defmodule AskDrive.Batch.EmbedChunksWorker do
     {plan, pool} =
       Enum.map_reduce(chunks_data, pool, fn data, pool ->
         case Map.get(pool, data.content_hash, []) do
-          [chunk | rest] -> {{:reuse, chunk, data}, Map.put(pool, data.content_hash, rest)}
-          [] -> {{:new, data}, pool}
+          [chunk | rest] ->
+            kind = if is_nil(chunk.embedding), do: :reembed, else: :reuse
+            {{kind, chunk, data}, Map.put(pool, data.content_hash, rest)}
+
+          [] ->
+            {{:new, data}, pool}
         end
       end)
 
@@ -275,6 +291,26 @@ defmodule AskDrive.Batch.EmbedChunksWorker do
               })
               |> Repo.update!()
             end
+
+            {embs, %{counts | reused: counts.reused + 1}}
+
+          # kept, with its QA, and given a vector from the current model
+          {:reembed, chunk, data}, {[emb | embs], counts} ->
+            chunk
+            |> Chunk.changeset(%{
+              position: data.position,
+              heading: data.heading,
+              page: data[:page],
+              embedding: Vector.encode(emb)
+            })
+            |> Repo.update!()
+
+            Repo.query!("DELETE FROM vec_chunks WHERE chunk_id = ?", [chunk.id])
+
+            Repo.query!(
+              "INSERT INTO vec_chunks(chunk_id, embedding) VALUES (?, ?)",
+              [chunk.id, Vector.to_json(emb)]
+            )
 
             {embs, %{counts | reused: counts.reused + 1}}
 

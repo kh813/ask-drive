@@ -207,6 +207,19 @@ defmodule AskDriveWeb.AdminLive do
   @doc false
   def desk_events, do: @desk_events
 
+  # A desk's own data — its batch, documents, Drive link, API keys, passphrase — changed
+  # from its own screen only. The platform screen's settings row is also the first desk's,
+  # and a platform administrator who isn't that desk's administrator may not change it
+  # (F-1113: they assign themselves first, which is recorded).
+  @desk_only_events ~w(trigger_batch stop_batch set_auto_batch select_run retry_given_up
+    filter_documents reset_document_filter exclude_document exclude_folder add_exclusion
+    remove_exclusion toggle_custom_cloud_model test_connection save_access_password
+    drive_form_change save_drive_settings set_drive_auth_mode test_drive_sync
+    test_service_account disconnect_service_account drive_connect_needs_client
+    drive_auth_finish)
+  @platform_feature_toggles ~w(update_check update_auto_apply update_rc oauth_login ldap
+    gateway acme)
+
   defp admin_event_hook(event, params, socket) do
     case AskDriveWeb.UserAuth.admin_rights_check(socket) do
       :ok ->
@@ -239,6 +252,21 @@ defmodule AskDriveWeb.AdminLive do
     )
 
     {:halt, socket}
+  end
+
+  defp desk_scope_hook(event, params, %{assigns: %{scope: :platform}} = socket) do
+    desk_only? =
+      event in @desk_only_events or
+        (event == "toggle_feature" and params["feature"] not in @platform_feature_toggles)
+
+    if desk_only? do
+      Logger.warning("AdminLive: #{event} refused on the platform screen (a desk's own data)")
+
+      {:halt,
+       put_flash(socket, :error, gettext("This can only be done on the desk's admin screen."))}
+    else
+      {:cont, socket}
+    end
   end
 
   defp desk_scope_hook(_event, _params, socket), do: {:cont, socket}
@@ -1187,7 +1215,10 @@ defmodule AskDriveWeb.AdminLive do
 
   @impl true
   def handle_event("select_run", %{"id" => id}, socket) do
-    {:noreply, socket |> assign(:selected_run_id, String.to_integer(id)) |> load_dashboard_data()}
+    case parse_int(id) do
+      nil -> {:noreply, socket}
+      run_id -> {:noreply, socket |> assign(:selected_run_id, run_id) |> load_dashboard_data()}
+    end
   end
 
   @impl true
@@ -2513,7 +2544,8 @@ defmodule AskDriveWeb.AdminLive do
     batch_deadline_hour update_check_enabled update_auto_apply update_rc_enabled
     google_chat_webhook_url)
 
-  defp drop_platform_fields(params, :platform), do: params
+  # the platform screen saves the platform's fields only (its row is also the first desk's)
+  defp drop_platform_fields(params, :platform), do: Map.take(params, @platform_setting_fields)
   defp drop_platform_fields(params, _scope), do: Map.drop(params, @platform_setting_fields)
 
   defp save_settings(socket, setting_params) do

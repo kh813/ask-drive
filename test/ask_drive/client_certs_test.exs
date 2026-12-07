@@ -43,7 +43,10 @@ defmodule AskDrive.ClientCertsTest do
     assert {:ok, %{group: %{name: "経理部"}}} = ClientCerts.check(der)
     assert issued.cert.not_after
 
+    # the pages open on that device are told at once
+    Phoenix.PubSub.subscribe(AskDrive.PubSub, ClientCerts.topic(ClientCerts.serial(der)))
     {:ok, _} = ClientCerts.revoke(issued.cert.id, "boss@example.com")
+    assert_receive :client_cert_revoked
     assert ClientCerts.check(der) == :revoked
 
     # a certificate from elsewhere, and none at all

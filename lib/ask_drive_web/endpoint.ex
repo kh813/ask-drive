@@ -17,12 +17,20 @@ defmodule AskDriveWeb.Endpoint do
 
   # Requests that went around the API gateway are refused before anything else, the socket
   # above included: Phoenix dispatches sockets ahead of the plugs below (spec F-1014).
+  # The device certificate (spec 6.14) is checked here too for the socket: the router's
+  # pipeline never sees it, and an open page would otherwise keep working — and reconnect —
+  # from a device whose certificate was revoked.
   def call(conn, opts) do
-    case AskDriveWeb.Plugs.GatewayGate.call(conn, []) do
-      %Plug.Conn{halted: true} = conn -> conn
-      conn -> super(conn, opts)
+    with %Plug.Conn{halted: false} = conn <- AskDriveWeb.Plugs.GatewayGate.call(conn, []),
+         %Plug.Conn{halted: false} = conn <- live_cert_gate(conn) do
+      super(conn, opts)
     end
   end
+
+  defp live_cert_gate(%Plug.Conn{path_info: ["live" | _]} = conn),
+    do: AskDriveWeb.Plugs.ClientCertGate.call(conn, [])
+
+  defp live_cert_gate(conn), do: conn
 
   # Serve at "/" the static files from "priv/static" directory.
   #

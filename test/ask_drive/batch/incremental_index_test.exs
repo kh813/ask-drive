@@ -86,6 +86,38 @@ defmodule AskDrive.Batch.IncrementalIndexTest do
     assert Repo.reload!(doc).status == "indexed"
   end
 
+  test "after the embedding model changed, the same text re-embeds the kept chunks", %{
+    setting: setting,
+    doc: doc
+  } do
+    text =
+      sections([{"第1章", String.duplicate("本文です。", 20)}, {"第2章", String.duplicate("別の本文。", 20)}])
+
+    {:ok, {:indexed, %{total: total}}} = index(doc, text, setting)
+    flush_embeds()
+    ids = Repo.all(from c in Chunk, where: c.document_id == ^doc.id, select: c.id, order_by: c.id)
+
+    {:ok, _} = AskDrive.Vector.rebuild_index(1024)
+    reloaded = Repo.reload!(doc)
+    assert reloaded.index_version == 0
+
+    assert {:ok, {:indexed, stats}} =
+             EmbedChunksWorker.index_text(reloaded, text, reloaded.content_hash, setting)
+
+    assert stats.reused == total and stats.new == 0
+    assert flush_embeds() == total
+
+    # the same rows, each with a vector again, and back in the vector index
+    assert ids ==
+             Repo.all(
+               from c in Chunk, where: c.document_id == ^doc.id, select: c.id, order_by: c.id
+             )
+
+    refute Repo.exists?(from c in Chunk, where: c.document_id == ^doc.id and is_nil(c.embedding))
+    %{rows: [[n]]} = Repo.query!("SELECT count(*) FROM vec_chunks")
+    assert n == total
+  end
+
   test "unchanged text is skipped even after sync reset the status to pending", %{
     setting: setting,
     doc: doc

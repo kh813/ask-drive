@@ -285,6 +285,38 @@ defmodule AskDrive.Batch.SchedulerTest do
       assert %{chunks: 0} = Scheduler.remaining()
     end
 
+    test "stale QA is replaced by the new QA, so the chunk leaves the queue", %{
+      doc: doc,
+      done: done,
+      todo: todo
+    } do
+      for c <- [done, todo] do
+        AskDrive.QA.create_qa_pair(%{
+          document_id: doc.id,
+          chunk_id: c.id,
+          question: "古い質問",
+          answer: "古い回答",
+          status: if(c.id == done.id, do: "active", else: "stale"),
+          generated_by: "m",
+          source_hash: c.content_hash
+        })
+      end
+
+      assert %{chunks: 1} = Scheduler.remaining()
+
+      AskDrive.StubOllama.put_generate_pieces([
+        ~s([{"question": "勤務時間は？", "answer": "9時から18時。"}])
+      ])
+
+      {:ok, _} = Scheduler.run_batch()
+
+      refute Repo.exists?(
+               from q in AskDrive.QA.QAPair, where: q.chunk_id == ^todo.id and q.status == "stale"
+             )
+
+      assert %{chunks: 0} = Scheduler.remaining()
+    end
+
     test "unusable output counts against the chunk; after 3 it is skipped until put back",
          %{todo: todo, done: done} do
       AskDrive.StubOllama.put_generate_pieces(["JSON ではない出力"])

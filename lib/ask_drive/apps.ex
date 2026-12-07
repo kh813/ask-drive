@@ -168,6 +168,9 @@ defmodule AskDrive.Apps do
          {:ok, _pid} <- Repos.start_app_repo(draft.slug, path),
          {:ok, app} <-
            platform(fn ->
+             # administrators left from an earlier desk of the same name (deleted before
+             # v0.2.28, which didn't remove them) don't carry over to the new one
+             Repo.delete_all(from(a in "app_admins", where: a.app_slug == ^draft.slug))
              changeset |> Ecto.Changeset.put_change(:db_path, path) |> Repo.insert()
            end) do
       seed_settings(app)
@@ -235,6 +238,17 @@ defmodule AskDrive.Apps do
       File.rename(app.db_path, app.db_path <> ".deleted-" <> stamp)
     end
 
-    platform(fn -> Repo.delete(app) end)
+    # its administrators go with it: a new desk created later under the same name must not
+    # find them already there (they are recorded by name)
+    platform(fn ->
+      Repo.transaction(fn ->
+        Repo.delete_all(from(a in "app_admins", where: a.app_slug == ^app.slug))
+
+        case Repo.delete(app) do
+          {:ok, deleted} -> deleted
+          {:error, changeset} -> Repo.rollback(changeset)
+        end
+      end)
+    end)
   end
 end
