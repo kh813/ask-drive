@@ -48,12 +48,30 @@ defmodule AskDriveWeb.ChatLiveTest do
     refute has_element?(view, "#answer-loading")
   end
 
+  # The answer is held in the (slow) query embedding when the test starts over: stopped
+  # while reading the database instead, the killed task would take the test's shared
+  # sandbox connection with it (a real pool just reconnects).
+  defp hold_answers_in_embedding do
+    {server, url} = AskDrive.StubOllama.start!(self())
+    on_exit(fn -> Process.exit(server, :normal) end)
+    AskDrive.StubOllama.put_embed_delay(10_000)
+
+    {:ok, _} =
+      AskDrive.Settings.update_setting(AskDrive.Settings.get_setting!(), %{
+        ollama_host: url,
+        embed_provider: "ollama"
+      })
+  end
+
   test "starting over while an answer is on its way drops that answer", %{conn: conn} do
+    hold_answers_in_embedding()
     {:ok, view, _html} = live(conn, ~p"/it-support")
 
     view
     |> form("#chat-form", %{"question" => "USBメモリの利用ルールは？"})
     |> render_submit()
+
+    assert_receive {:stub_embed, _}, 5_000
 
     view |> element("#reset-chat-btn") |> render_click()
     html = render_async(view, 20_000)
@@ -123,11 +141,14 @@ defmodule AskDriveWeb.ChatLiveTest do
   end
 
   test "resets chat history", %{conn: conn} do
+    hold_answers_in_embedding()
     {:ok, view, _html} = live(conn, ~p"/it-support")
 
     view
     |> form("#chat-form", %{"question" => "質問1"})
     |> render_submit()
+
+    assert_receive {:stub_embed, _}, 5_000
 
     assert render(view) =~ "質問1"
 

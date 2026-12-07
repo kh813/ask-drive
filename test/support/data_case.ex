@@ -36,11 +36,7 @@ defmodule AskDrive.DataCase do
   Sets up the sandbox based on the test tags.
   """
   def setup_sandbox(tags, attempts \\ 5) do
-    pid =
-      Ecto.Adapters.SQL.Sandbox.start_owner!(AskDrive.Repo,
-        shared: not tags[:async],
-        ownership_timeout: :infinity
-      )
+    pid = start_owner(tags, 50)
 
     # The sandbox begins each test's transaction as a plain (deferred) BEGIN: the adapter's
     # `default_transaction_mode` isn't used for it. A deferred transaction that reads first
@@ -66,6 +62,23 @@ defmodule AskDrive.DataCase do
         Ecto.Adapters.SQL.Sandbox.stop_owner(pid)
         raise "the test database stayed busy"
     end
+  end
+
+  # After a busy start the previous owner was stopped, but the ownership manager may not have
+  # dropped this test's allowance yet ({:already, :allowed}): tried again a moment later.
+  defp start_owner(tags, tries) do
+    Ecto.Adapters.SQL.Sandbox.start_owner!(AskDrive.Repo,
+      shared: not tags[:async],
+      ownership_timeout: :infinity
+    )
+  rescue
+    e in MatchError ->
+      if tries > 1 and match?({:error, {{:badmatch, {:already, :allowed}}, _}}, e.term) do
+        Process.sleep(10)
+        start_owner(tags, tries - 1)
+      else
+        reraise e, __STACKTRACE__
+      end
   end
 
   defp take_write_lock(%{sandbox_write_lock: false}), do: :ok

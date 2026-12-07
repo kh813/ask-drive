@@ -69,7 +69,9 @@ defmodule AskDriveWeb.AppAdminAccessController do
 
   @doc "Sign in again (the proof of identity without LDAP), then back to the app's admin screen."
   def reauth(conn, %{"app" => slug}) do
+    # a sign-out: the admin screens open in other tabs go too (as on logout)
     conn
+    |> AskDriveWeb.UserAuth.disconnect_live_views()
     |> configure_session(renew: true)
     |> clear_session()
     |> redirect(to: "/login?" <> URI.encode_query(%{return_to: "/#{slug}/admin/elevate"}))
@@ -89,6 +91,19 @@ defmodule AskDriveWeb.AppAdminAccessController do
 
   defp enter(conn, app, token) do
     tokens = get_session(conn, AppAdminAccess.session_key()) || %{}
+
+    # entering again while still in: the same elevation, renewed (leaving then closes the
+    # tabs opened with the earlier entry too)
+    token =
+      case tokens[app.slug] do
+        %{"n" => n} = previous when is_binary(n) ->
+          if AppAdminAccess.elevated?(previous, conn.assigns.current_user, app),
+            do: Map.put(token, "n", n),
+            else: token
+
+        _ ->
+          token
+      end
 
     conn
     |> put_session(AppAdminAccess.session_key(), Map.put(tokens, app.slug, token))

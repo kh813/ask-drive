@@ -244,7 +244,8 @@ defmodule AskDrive.Apps do
       Repo.transaction(fn ->
         Repo.delete_all(from(a in "app_admins", where: a.app_slug == ^app.slug))
 
-        case Repo.delete(app) do
+        # deleted meanwhile by another admin: an error, not a crash
+        case Repo.delete(app, stale_error_field: :id) do
           {:ok, deleted} -> deleted
           {:error, changeset} -> Repo.rollback(changeset)
         end

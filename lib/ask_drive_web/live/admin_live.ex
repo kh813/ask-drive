@@ -560,7 +560,7 @@ defmodule AskDriveWeb.AdminLive do
 
         {:app, slug} ->
           socket.assigns.scope != :platform and match?(%{slug: ^slug}, socket.assigns[:app]) and
-            socket.assigns[:app_admin_token] == marker
+            same_elevation?(socket.assigns[:app_admin_token], marker)
       end
 
     if released? do
@@ -574,6 +574,10 @@ defmodule AskDriveWeb.AdminLive do
   end
 
   def handle_info(_message, socket), do: {:noreply, socket}
+
+  # the same entry into the desk's admin screen, renewed or not (its nonce)
+  defp same_elevation?(%{"n" => n}, %{"n" => n}) when is_binary(n), do: true
+  defp same_elevation?(token, marker), do: token != nil and token == marker
 
   # --- Apps (platform scope, spec 6.11) ---------------------------------------
 

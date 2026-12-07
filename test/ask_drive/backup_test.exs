@@ -41,6 +41,17 @@ defmodule AskDrive.BackupTest do
       assert Path.basename(path) =~ ~r/^platform_\d{8}_\d{6}\.db$/
     end
 
+    test "backup_platform_unless_recent/2 copies the platform database once" do
+      tmp_dir =
+        Path.join(System.tmp_dir!(), "ask_drive_backup_pf_#{System.unique_integer([:positive])}")
+
+      on_exit(fn -> File.rm_rf(tmp_dir) end)
+
+      assert {:ok, path} = Backup.backup_platform_unless_recent(3600, tmp_dir)
+      assert Path.basename(path) =~ ~r/^platform_/
+      assert :recent = Backup.backup_platform_unless_recent(3600, tmp_dir)
+    end
+
     test "backup_all/1 backs up databases and cleans up old ones" do
       tmp_dir =
         Path.join(

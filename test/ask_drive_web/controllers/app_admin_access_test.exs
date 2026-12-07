@@ -49,6 +49,17 @@ defmodule AskDriveWeb.AppAdminAccessTest do
       assert render(other_admin)
     end
 
+    test "entering again and then leaving still closes the tab opened first", %{owner: owner} do
+      conn = signed_in(owner, System.system_time(:second)) |> get("/hr/admin/elevate")
+      {:ok, first, _} = live(recycle(conn), "/hr/admin")
+
+      again = conn |> recycle() |> get("/hr/admin/elevate")
+      assert redirected_to(again) == "/hr/admin"
+
+      _ = again |> recycle() |> get("/hr/admin/release")
+      assert_redirect(first, "/hr")
+    end
+
     test "signed in long ago: asked to sign in again, which returns here", %{owner: owner} do
       conn = signed_in(owner, System.system_time(:second) - 3600)
       html = conn |> get("/hr/admin/elevate") |> html_response(200)

@@ -85,6 +85,30 @@ defmodule AskDrive.Backup do
   end
 
   @doc """
+  Backs up the platform database (in its context) unless a copy younger than `max_age`
+  seconds is already there (the first desk's run made one, sharing it): `{:ok, path}`,
+  `:recent` or `{:error, reason}`.
+  """
+  def backup_platform_unless_recent(max_age, target_dir \\ nil) do
+    dest_dir = target_dir || default_backup_dir()
+    since = System.os_time(:second) - max_age
+
+    recent? =
+      Path.wildcard(Path.join(dest_dir, "platform_*.db"))
+      |> Enum.any?(fn file ->
+        match?({:ok, %{mtime: m}} when m >= since, File.stat(file, time: :posix))
+      end)
+
+    if recent? do
+      :recent
+    else
+      File.mkdir_p!(dest_dir)
+      timestamp = Calendar.strftime(DateTime.utc_now(), "%Y%m%d_%H%M%S")
+      Apps.platform(fn -> backup_current_db(Path.join(dest_dir, "platform_#{timestamp}.db")) end)
+    end
+  end
+
+  @doc """
   Runs `VACUUM INTO` on the database currently active in the dynamic repo context.
   If SQLite cannot VACUUM because a transaction or sandbox lock is active, falls back
   to consistent file snapshot.

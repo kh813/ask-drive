@@ -66,7 +66,9 @@ defmodule AskDriveWeb.AdminAccessController do
 
   @doc "Sign in again (the proof of identity without LDAP), then on to Platform Admin."
   def reauth(conn, _params) do
+    # a sign-out: the admin screens open in other tabs go too (as on logout)
     conn
+    |> AskDriveWeb.UserAuth.disconnect_live_views()
     |> configure_session(renew: true)
     |> clear_session()
     |> redirect(to: "/login?" <> URI.encode_query(%{return_to: "/admin/elevate"}))

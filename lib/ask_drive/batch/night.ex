@@ -99,6 +99,11 @@ defmodule AskDrive.Batch.Night do
     # both passes then just run out; the night is continued after the restart.
     waiting = import_pass(apps)
     generate_pass(waiting, cutoff)
+
+    # the platform database (users, desks, their administrators, certificates) once a night:
+    # each desk's run copies only its own database, and the first desk's (which shares it)
+    # may not have run
+    backup_platform()
     :ok
   after
     # a desk still waiting here never got its turn (the night crashed): say so, rather than
@@ -118,6 +123,12 @@ defmodule AskDrive.Batch.Night do
       :persistent_term.erase({__MODULE__, :current})
       Process.unregister(__MODULE__)
     end
+  end
+
+  defp backup_platform do
+    AskDrive.Backup.backup_platform_unless_recent(12 * 3600)
+  rescue
+    e -> Logger.warning("Nightly batch: platform backup failed: #{Exception.message(e)}")
   end
 
   # --- Pass 1: import ----------------------------------------------------------------------
