@@ -99,4 +99,26 @@ defmodule AskDrive.AppsTest do
     assert [_renamed] = Path.wildcard(hr.db_path <> ".deleted-*")
     assert Apps.delete(Apps.primary()) == {:error, :primary}
   end
+
+  test "a desk isn't deleted while a batch runs (the night goes through every desk)" do
+    hr = create_app!("hr", "HR")
+
+    {:ok, _} =
+      %AskDrive.Batch.BatchRun{}
+      |> AskDrive.Batch.BatchRun.changeset(%{started_at: DateTime.utc_now(), status: "running"})
+      |> AskDrive.Repo.insert()
+
+    assert Apps.delete(hr) == {:error, :batch_running}
+    assert File.exists?(hr.db_path)
+  end
+
+  test "a desk whose database isn't running is skipped, not a crash for every desk" do
+    hr = create_app!("hr", "HR")
+    AskDrive.Apps.Repos.stop_app_repo("hr")
+    on_exit(fn -> AskDrive.Apps.Repos.start_app_repo("hr", hr.db_path) end)
+
+    slugs = Apps.each(fn app -> app.slug end) |> Enum.map(fn {app, _} -> app.slug end)
+    assert slugs == ["it-support"]
+    refute AskDrive.Batch.Scheduler.running_anywhere?()
+  end
 end

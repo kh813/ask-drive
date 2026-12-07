@@ -80,9 +80,22 @@ defmodule AskDrive.Apps do
     end
   end
 
-  @doc "Runs `fun` once per app (sequentially), returning `[{app, result}]`."
+  @doc """
+  Runs `fun` once per app (sequentially), returning `[{app, result}]`. A desk whose
+  database isn't running (it failed to start, or was just deleted) is skipped with a
+  warning: one such desk mustn't stop what every other desk does (the nightly batch, the
+  check for a running batch, an update).
+  """
   def each(fun) when is_function(fun, 1) do
-    for app <- list(), do: {app, with_app(app, fn -> fun.(app) end)}
+    for app <- list(), available?(app), do: {app, with_app(app, fn -> fun.(app) end)}
+  end
+
+  @doc "Whether the app's database can be used now."
+  def available?(%App{primary: true}), do: true
+
+  def available?(%App{slug: slug}) do
+    Repos.started?(slug) or
+      (Logger.warning("Apps: the database of desk #{slug} isn't running; skipped") && false)
   end
 
   # --- Registry -------------------------------------------------------------
@@ -207,6 +220,14 @@ defmodule AskDrive.Apps do
   def delete(%App{primary: true}), do: {:error, :primary}
 
   def delete(%App{} = app) do
+    # a batch (or the nightly one, which goes through every desk) would lose the database
+    # under it: delete once it has finished
+    if AskDrive.Batch.Scheduler.running_anywhere?(),
+      do: {:error, :batch_running},
+      else: do_delete(app)
+  end
+
+  defp do_delete(app) do
     Repos.stop_app_repo(app.slug)
 
     if app.db_path && File.exists?(app.db_path) do

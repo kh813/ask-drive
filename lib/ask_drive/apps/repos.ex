@@ -24,6 +24,9 @@ defmodule AskDrive.Apps.Repos do
     end
   end
 
+  @doc "Whether the app's database is running (false: it failed to start, or was stopped)."
+  def started?(slug), do: :ets.lookup(@table, slug) != []
+
   def start_app_repo(slug, path), do: GenServer.call(__MODULE__, {:start, slug, path}, 120_000)
   def stop_app_repo(slug), do: GenServer.call(__MODULE__, {:stop, slug})
 

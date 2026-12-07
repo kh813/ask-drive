@@ -60,8 +60,23 @@ defmodule AskDrive.Batch.Night do
 
   @doc "Runs the nightly batch for `apps` (in this process, which it registers)."
   def run(apps, opts \\ []) do
-    Process.register(self(), __MODULE__)
+    # one night at a time (the clock and a resume after an update could both start one):
+    # registered before anything, so a second one stops here without touching the first
+    # one's runs
+    case register() do
+      :ok -> do_run(apps, opts)
+      :already_running -> {:error, :already_running}
+    end
+  end
 
+  defp register do
+    Process.register(self(), __MODULE__)
+    :ok
+  rescue
+    ArgumentError -> :already_running
+  end
+
+  defp do_run(apps, opts) do
     cutoff =
       Keyword.get_lazy(opts, :cutoff, fn ->
         Scheduler.calculate_deadline(Settings.platform_setting!())
@@ -78,7 +93,7 @@ defmodule AskDrive.Batch.Night do
     })
 
     # the API usage logs and the question usage are kept for 90 days (F-1411, F-1415)
-    Enum.each(apps, fn app -> Apps.with_app(app, &prune_usage_logs/0) end)
+    Apps.each(fn _app -> prune_usage_logs() end)
 
     # An update about to restart refuses new runs and pauses the waiting ones (F-1503), so
     # both passes then just run out; the night is continued after the restart.
@@ -114,7 +129,7 @@ defmodule AskDrive.Batch.Night do
       Logger.info("Nightly batch: #{app.slug} imports")
 
       result =
-        Apps.with_app(app, fn ->
+        on_desk(app, nil, fn ->
           Scheduler.run_batch(trigger: "auto", stage: :ingest, night: true)
         end)
 
@@ -128,7 +143,7 @@ defmodule AskDrive.Batch.Night do
   @doc "`apps` in the order they import: the least imported first (ties keep their order)."
   def import_queue(apps) do
     apps
-    |> Enum.map(&{&1, Apps.with_app(&1, fn -> import_order() end)})
+    |> Enum.map(&{&1, on_desk(&1, 2.0, fn -> import_order() end)})
     |> Enum.sort_by(&elem(&1, 1))
     |> Enum.map(&elem(&1, 0))
   end
@@ -146,7 +161,7 @@ defmodule AskDrive.Batch.Night do
   # --- Pass 2: generate --------------------------------------------------------------------
 
   defp generate_pass(waiting, cutoff) do
-    {local, cloud} = Enum.split_with(waiting, fn {app, _id} -> Apps.with_app(app, &local?/0) end)
+    {local, cloud} = Enum.split_with(waiting, fn {app, _id} -> on_desk(app, false, &local?/0) end)
 
     # each cloud desk in its own task, the local ones in turn in another; all until the
     # cut-off. Unlinked: one desk crashing (resume_batch records it) leaves the others going.
@@ -166,6 +181,20 @@ defmodule AskDrive.Batch.Night do
     |> Stream.run()
   end
 
+  # One desk's part of the night. A desk that can't be used any more (its database stopped,
+  # or it was deleted during the night) is skipped, and the other desks go on.
+  defp on_desk(app, default, fun) do
+    if Apps.available?(app) and Apps.get_by_slug(app.slug) do
+      Apps.with_app(app, fun)
+    else
+      default
+    end
+  rescue
+    e ->
+      Logger.error("Nightly batch: #{app.slug} failed: #{Exception.message(e)}")
+      default
+  end
+
   defp local?, do: AskDrive.LLM.local_generation?(Settings.get_setting!())
 
   defp generate_cloud(app, id, cutoff) do
@@ -173,7 +202,7 @@ defmodule AskDrive.Batch.Night do
       "Nightly batch: #{app.slug} generates on a cloud API until #{inspect(cutoff)} (F-841)"
     )
 
-    Apps.with_app(app, fn -> Scheduler.resume_batch(id, deadline: cutoff, night: true) end)
+    on_desk(app, nil, fn -> Scheduler.resume_batch(id, deadline: cutoff, night: true) end)
   end
 
   @doc """
@@ -182,7 +211,9 @@ defmodule AskDrive.Batch.Night do
   """
   def generate_queue(waiting) do
     waiting
-    |> Enum.map(fn {app, id} -> {app, id, Apps.with_app(app, fn -> backlog() end)} end)
+    |> Enum.map(fn {app, id} ->
+      {app, id, on_desk(app, %{pending: 0, coverage: 2.0}, fn -> backlog() end)}
+    end)
     |> Enum.sort_by(fn {_app, _id, backlog} -> backlog.coverage end)
   end
 
@@ -195,7 +226,7 @@ defmodule AskDrive.Batch.Night do
       "Nightly batch: #{app.slug} generates #{backlog.pending} chunk(s) until #{inspect(deadline)}"
     )
 
-    Apps.with_app(app, fn -> Scheduler.resume_batch(id, deadline: deadline, night: true) end)
+    on_desk(app, nil, fn -> Scheduler.resume_batch(id, deadline: deadline, night: true) end)
     generate_in_turn(rest, cutoff)
   end
 

@@ -211,4 +211,19 @@ defmodule AskDrive.Updates.DbGuardTest do
 
     assert marked(ctx.platform) == [["during the RC"]]
   end
+
+  test "a copy that can't be put in place (a full disk) leaves every database as it was",
+       %{opts: opts} = ctx do
+    # the desk's copy is missing: copying it fails after the platform's was made
+    File.rm!(Path.join(opts[:snapshot_dir], "app_hr.db"))
+    DbGuard.request_restore("admin@example.com", opts[:state_dir])
+    assert :ok = DbGuard.run(Keyword.put(opts, :running, "1.0.0"))
+
+    assert %{"ok" => false, "restored" => false, "problems" => [_]} =
+             DbGuard.take_result(opts[:state_dir])
+
+    assert marked(ctx.platform) == [["during the RC"]]
+    assert marked(ctx.desk) == [["during the RC"]]
+    refute File.exists?(ctx.platform <> ".restoring")
+  end
 end

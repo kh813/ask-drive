@@ -53,10 +53,10 @@ defmodule AskDrive.Settings.Setting do
     field :google_client_id, :string
     # Google login (OAuth) on/off (spec F-1310); Drive sync's OAuth is not affected
     field :oauth_login_enabled, :boolean, default: false
-    field :google_client_secret, Binary
+    field :google_client_secret, Binary, redact: true
     # this desk's own OAuth client for Drive sync (F-346); blank = the platform's
     field :drive_oauth_client_id, :string
-    field :drive_oauth_client_secret, Binary
+    field :drive_oauth_client_secret, Binary, redact: true
     field :maintenance_mode, :boolean, default: false
     # the nightly batch starts by itself (F-344); off while a new desk is being set up
     field :auto_batch_enabled, :boolean, default: true
@@ -82,7 +82,7 @@ defmodule AskDrive.Settings.Setting do
     # the version gone back from (F-1513): not taken again by the nightly automatic update
     field :update_skip_version, :string
     # Google Chat incoming webhook for update notices (F-1507); a secret (key and token)
-    field :google_chat_webhook_url, Binary
+    field :google_chat_webhook_url, Binary, redact: true
     field :maintenance_message, :string
 
     # --- Let's Encrypt (spec F-1009 / F-1010, platform row) ---
@@ -93,7 +93,7 @@ defmodule AskDrive.Settings.Setting do
     field :acme_dns_zone, :string
     field :acme_email, :string
     field :acme_staging, :boolean, default: false
-    field :valuedomain_api_key, Binary
+    field :valuedomain_api_key, Binary, redact: true
     field :acme_checked_at, :utc_datetime
     field :acme_last_ok, :boolean
     field :acme_last_result, :string
@@ -102,7 +102,7 @@ defmodule AskDrive.Settings.Setting do
     # "service_account" needs no browser OAuth round-trip, so it sidesteps Google's
     # redirect_uri/private-IP/.local restrictions entirely for the sync-only account.
     field :drive_auth_mode, :string, default: "oauth"
-    field :drive_service_account_json, Binary
+    field :drive_service_account_json, Binary, redact: true
     # Domain-wide delegation: act as this Workspace user instead of the service account
     # itself, so org-only shared drives are readable (spec F-121).
     field :drive_impersonate_email, :string
@@ -118,10 +118,10 @@ defmodule AskDrive.Settings.Setting do
     field :ldap_port, :integer
     field :ldap_base_dn, :string
     field :ldap_client_cert, Binary
-    field :ldap_client_key, Binary
+    field :ldap_client_key, Binary, redact: true
     field :ldap_ca_cert, :string
     field :ldap_bind_dn, :string
-    field :ldap_bind_password, Binary
+    field :ldap_bind_password, Binary, redact: true
     # the directory's users fetched for completing e-mail fields (spec F-1313), written by
     # AskDrive.Ldap.Directory only
     field :ldap_directory_checked_at, :utc_datetime
@@ -134,7 +134,7 @@ defmodule AskDrive.Settings.Setting do
     field :admin_session_minutes, :integer, default: 30
 
     # --- App Access Password (spec 6.11 F-1112) ---
-    field :access_password_hash, :string
+    field :access_password_hash, :string, redact: true
     field :access_password_enabled, :boolean, default: false
 
     # --- LLM providers (spec 6.2.2) ---
@@ -150,15 +150,15 @@ defmodule AskDrive.Settings.Setting do
     # --- Provider endpoints and credentials (spec 6.2.2.1) ---
     field :ollama_host, :string
     field :lmstudio_base_url, :string
-    field :openai_api_key, Binary
+    field :openai_api_key, Binary, redact: true
     field :openai_base_url, :string
-    field :anthropic_api_key, Binary
+    field :anthropic_api_key, Binary, redact: true
     field :anthropic_base_url, :string
-    field :gemini_api_key, Binary
+    field :gemini_api_key, Binary, redact: true
     field :gemini_base_url, :string
     # Google Agent Platform (formerly Vertex AI) with an API key (spec F-835); the endpoint
     # follows from the project and location (none: the global endpoint)
-    field :vertex_api_key, Binary
+    field :vertex_api_key, Binary, redact: true
     field :vertex_project, :string
     field :vertex_location, :string
 

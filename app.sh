@@ -618,13 +618,22 @@ cmd_update() {
     fi
 
     local zip_url="${repo_url}/releases/download/v${download_ver}/ask-drive-v${download_ver}.zip"
-    local tmp_zip="/tmp/ask-drive-v${download_ver}.zip"
+    # このユーザーだけが書ける一時ディレクトリに置く（/tmp の決まった名前だと、同じマシンの
+    # ほかのユーザーが先にファイルやリンクを作って中身を差し替えられるため）
+    local tmp_dir
+    tmp_dir="$(mktemp -d)"
+    local tmp_zip="${tmp_dir}/ask-drive-v${download_ver}.zip"
     echo -e "${YELLOW}==> ${zip_url} をダウンロード中...${NC}"
     curl -fL -o "${tmp_zip}" "${zip_url}"
 
     echo -e "${YELLOW}==> アーカイブを展開中...${NC}"
+    if ! unzip -tq "${tmp_zip}" >/dev/null; then
+      rm -rf "${tmp_dir}"
+      echo -e "${RED}ダウンロードしたアーカイブが壊れています。アップデートを中止しました。${NC}"
+      exit 1
+    fi
     unzip -o -q "${tmp_zip}" -d "${SCRIPT_DIR}"
-    rm -f "${tmp_zip}"
+    rm -rf "${tmp_dir}"
     chmod +x "${SCRIPT_DIR}/app.sh" "${SCRIPT_DIR}/scripts"/*.sh 2>/dev/null || true
   else
     # Git 環境でのアップデート

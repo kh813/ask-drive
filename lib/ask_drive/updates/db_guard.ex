@@ -220,6 +220,8 @@ defmodule AskDrive.Updates.DbGuard do
 
   # --- The swap ------------------------------------------------------------------------------
 
+  @staged ".restoring"
+
   @doc false
   def restore(ctx, kind) do
     case Snapshot.manifest(ctx.snapshot_dir) do
@@ -234,44 +236,83 @@ defmodule AskDrive.Updates.DbGuard do
         }
 
       manifest ->
-        current = databases(ctx)
-        stamp = Calendar.strftime(DateTime.utc_now(), "%Y%m%d_%H%M%S")
-        quarantine = Path.join(ctx.quarantine_dir, stamp)
-        File.mkdir_p!(quarantine)
+        copies =
+          [{Path.join(ctx.snapshot_dir, manifest["platform"]), ctx.platform}] ++
+            for %{"file" => file, "path" => path} <- manifest["apps"] || [],
+                do: {Path.join(ctx.snapshot_dir, file), path}
 
-        for {label, path} <- current do
-          name = if label == "全体", do: "platform.db", else: "app_#{desk_slug(label)}.db"
-          move_db(path, Path.join(quarantine, name))
+        # Every copy is put next to its place first; the databases in use are only moved
+        # aside once all of them are there. A copy that can't be made (a full disk) then
+        # leaves everything as it was, instead of a server starting on missing databases
+        # (which it would take for a fresh install).
+        case stage(copies) do
+          :ok ->
+            swap(ctx, kind, manifest, copies)
+
+          {:error, message} ->
+            Logger.error("Updates: could not put the copy in place: #{message}")
+
+            %{
+              "kind" => kind,
+              "ok" => false,
+              "restored" => false,
+              "problems" => ["DB のコピーを戻せませんでした（#{message}）。DB は変えていません"]
+            }
         end
-
-        put_db(Path.join(ctx.snapshot_dir, manifest["platform"]), ctx.platform)
-
-        for %{"file" => file, "path" => path} <- manifest["apps"] || [],
-            do: put_db(Path.join(ctx.snapshot_dir, file), path)
-
-        kept = MapSet.new(manifest["apps"] || [], & &1["slug"])
-
-        dropped =
-          for {label, _} <- current,
-              label != "全体",
-              slug = desk_slug(label),
-              not MapSet.member?(kept, slug),
-              do: slug
-
-        Logger.warning(
-          "Updates: databases swapped for the copy of v#{manifest["version"]} (#{manifest["taken_at"]}); the ones gone back from are in #{quarantine}"
-        )
-
-        %{
-          "kind" => kind,
-          "ok" => true,
-          "restored" => true,
-          "version" => manifest["version"],
-          "taken_at" => manifest["taken_at"],
-          "quarantine" => quarantine,
-          "dropped_apps" => dropped
-        }
     end
+  end
+
+  defp stage(copies) do
+    Enum.each(copies, fn {source, dest} ->
+      File.mkdir_p!(Path.dirname(dest))
+      File.cp!(source, dest <> @staged)
+    end)
+  rescue
+    e ->
+      for {_source, dest} <- copies, do: File.rm(dest <> @staged)
+      {:error, Exception.message(e)}
+  end
+
+  defp swap(ctx, kind, manifest, copies) do
+    current = databases(ctx)
+    stamp = Calendar.strftime(DateTime.utc_now(), "%Y%m%d_%H%M%S")
+    quarantine = Path.join(ctx.quarantine_dir, stamp)
+    File.mkdir_p!(quarantine)
+
+    for {label, path} <- current do
+      name = if label == "全体", do: "platform.db", else: "app_#{desk_slug(label)}.db"
+      move_db(path, Path.join(quarantine, name))
+    end
+
+    # renames in the same folder: they don't need room on the disk
+    for {_source, dest} <- copies, do: put_staged(dest)
+
+    swapped(kind, manifest, current, quarantine)
+  end
+
+  defp swapped(kind, manifest, current, quarantine) do
+    kept = MapSet.new(manifest["apps"] || [], & &1["slug"])
+
+    dropped =
+      for {label, _} <- current,
+          label != "全体",
+          slug = desk_slug(label),
+          not MapSet.member?(kept, slug),
+          do: slug
+
+    Logger.warning(
+      "Updates: databases swapped for the copy of v#{manifest["version"]} (#{manifest["taken_at"]}); the ones gone back from are in #{quarantine}"
+    )
+
+    %{
+      "kind" => kind,
+      "ok" => true,
+      "restored" => true,
+      "version" => manifest["version"],
+      "taken_at" => manifest["taken_at"],
+      "quarantine" => quarantine,
+      "dropped_apps" => dropped
+    }
   end
 
   defp desk_slug("窓口 " <> slug), do: slug
@@ -289,10 +330,9 @@ defmodule AskDrive.Updates.DbGuard do
     end
   end
 
-  defp put_db(source, dest) do
-    File.mkdir_p!(Path.dirname(dest))
+  defp put_staged(dest) do
     for suffix <- ["-wal", "-shm"], do: File.rm(dest <> suffix)
-    File.cp!(source, dest)
+    File.rename!(dest <> @staged, dest)
   end
 
   defp write_result(ctx, result) do

@@ -43,14 +43,16 @@ defmodule AskDriveWeb.Plugs.ClientCertGate do
     end
   end
 
+  # This machine itself (a script, the health check): not a request relayed by a proxy
+  # running on it (a tunnel or nginx on the server), whose users come from outside
   defp loopback?(conn) do
-    case get_peer_data(conn).address do
-      {127, _, _, _} -> true
-      {0, 0, 0, 0, 0, 0, 0, 1} -> true
-      {0, 0, 0, 0, 0, 0xFFFF, 0x7F00, _} -> true
-      _ -> false
-    end
+    loopback_ip?(get_peer_data(conn).address) and not AskDriveWeb.Forwarded.relayed?(conn)
   end
+
+  defp loopback_ip?({127, _, _, _}), do: true
+  defp loopback_ip?({0, 0, 0, 0, 0, 0, 0, 1}), do: true
+  defp loopback_ip?({0, 0, 0, 0, 0, 0xFFFF, a, _}), do: div(a, 256) == 127
+  defp loopback_ip?(_), do: false
 
   defp refuse(conn, problem) do
     reason =

@@ -28,12 +28,20 @@ defmodule AskDriveWeb.Plugs.GatewayGate do
       conn |> get_req_header(Gateway.header()) |> List.first() |> Gateway.valid_secret?() ->
         put_private(conn, :askdrive_gateway, true)
 
-      Gateway.direct_allowed?(conn.remote_ip) ->
+      direct?(conn) ->
         conn
 
       true ->
         refuse(conn)
     end
+  end
+
+  # Allowed without the gateway: this machine itself — not a proxy on it (a tunnel, nginx)
+  # relaying others, whose requests all come from 127.0.0.1 — and the direct ranges
+  defp direct?(conn) do
+    if Gateway.direct_allowed?(conn.remote_ip, []),
+      do: not AskDriveWeb.Forwarded.relayed?(conn),
+      else: Gateway.direct_allowed?(conn.remote_ip)
   end
 
   defp refuse(conn) do

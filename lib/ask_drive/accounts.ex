@@ -330,9 +330,8 @@ defmodule AskDrive.Accounts do
   """
   def set_admin_eligible(%User{} = actor, %User{} = user, eligible) when is_boolean(eligible) do
     with :ok <- if(eligible, do: ensure_not_self(actor, user), else: :ok),
-         :ok <- ensure_not_fixed_by_env(user, eligible),
-         :ok <- ensure_eligible_remains(user, eligible, user.status) do
-      on_platform(fn -> user |> User.changeset(%{admin_eligible: eligible}) |> Repo.update() end)
+         :ok <- ensure_not_fixed_by_env(user, eligible) do
+      guarded_update(user, eligible, user.status, %{admin_eligible: eligible})
     end
   end
 
@@ -342,8 +341,13 @@ defmodule AskDrive.Accounts do
   """
   def update_user_status(%User{} = actor, %User{} = user, status) do
     with :ok <- ensure_not_self(actor, user),
-         :ok <- ensure_eligible_remains(user, user.admin_eligible, status) do
-      on_platform(fn -> user |> User.changeset(%{status: status}) |> Repo.update() end)
+         {:ok, updated} <- guarded_update(user, user.admin_eligible, status, %{status: status}) do
+      # an account turned off: its open screens (a chat too) close now, not at the next
+      # reload
+      if updated.status != "active",
+        do: AskDriveWeb.Endpoint.broadcast("users_sessions:#{updated.id}", "disconnect", %{})
+
+      {:ok, updated}
     end
   end
 
@@ -545,6 +549,22 @@ defmodule AskDrive.Accounts do
 
   defp ensure_not_self(%User{id: id}, %User{id: id}), do: {:error, :cannot_modify_self}
   defp ensure_not_self(_actor, _user), do: :ok
+
+  # The check that an administrator remains and the change are one transaction (it takes
+  # the write lock when it begins): two administrators removing each other at the same
+  # moment would otherwise both see the other one still there, and leave none.
+  defp guarded_update(user, eligible, status, attrs) do
+    on_platform(fn ->
+      Repo.transaction(fn ->
+        with :ok <- ensure_eligible_remains(user, eligible, status),
+             {:ok, updated} <- user |> User.changeset(attrs) |> Repo.update() do
+          updated
+        else
+          {:error, reason} -> Repo.rollback(reason)
+        end
+      end)
+    end)
+  end
 
   defp ensure_eligible_remains(%User{admin_eligible: true, status: "active"}, eligible, status) do
     still_eligible? = eligible and status == "active"

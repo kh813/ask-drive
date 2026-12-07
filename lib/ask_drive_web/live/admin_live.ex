@@ -292,6 +292,14 @@ defmodule AskDriveWeb.AdminLive do
       {:error, :primary} ->
         {:noreply, put_flash(socket, :error, gettext("The first desk can't be deleted."))}
 
+      {:error, :batch_running} ->
+        {:noreply,
+         put_flash(
+           socket,
+           :error,
+           gettext("A batch is running. Delete the desk once it has finished.")
+         )}
+
       {:error, reason} ->
         {:noreply,
          put_flash(

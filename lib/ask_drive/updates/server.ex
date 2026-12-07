@@ -584,9 +584,18 @@ defmodule AskDrive.Updates.Server do
     if night = resume["night"] do
       apps = night_apps_left(night)
 
-      if apps != [] do
-        {:ok, cutoff, _} = DateTime.from_iso8601(night["cutoff"])
+      {:ok, cutoff, _} = DateTime.from_iso8601(night["cutoff"])
 
+      # past the night's cut-off (a restart that took long, or an update in the morning),
+      # the rest waits for the next night: importing now would run in the daytime, when
+      # chat's embeddings need the machine
+      if apps != [] and DateTime.compare(cutoff, DateTime.utc_now()) == :lt do
+        Logger.info(
+          "Updates: the nightly batch's cut-off has passed; #{Enum.map_join(apps, ", ", & &1.slug)} run next night"
+        )
+      end
+
+      if apps != [] and DateTime.compare(cutoff, DateTime.utc_now()) == :gt do
         Logger.info(
           "Updates: continuing the nightly batch (#{Enum.map_join(apps, ", ", & &1.slug)})"
         )
@@ -622,7 +631,7 @@ defmodule AskDrive.Updates.Server do
     slugs = night["slugs"] || []
 
     Apps.list()
-    |> Enum.filter(&(&1.slug in slugs))
+    |> Enum.filter(&(&1.slug in slugs and Apps.available?(&1)))
     |> Enum.reject(fn app ->
       Apps.with_app(app, fn ->
         import Ecto.Query

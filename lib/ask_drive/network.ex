@@ -133,32 +133,40 @@ defmodule AskDrive.Network do
   end
 
   @doc """
-  The client's address from a trusted proxy's headers: CF-Connecting-IP, else the nearest
-  address in X-Forwarded-For that isn't itself a trusted proxy. nil when there is none.
+  The client's address from a trusted proxy's headers: the nearest address in
+  X-Forwarded-For that isn't itself a trusted proxy (each proxy appends the address it was
+  reached from, so that one can't be made up by the client), else CF-Connecting-IP. nil
+  when there is none.
+
+  CF-Connecting-IP only counts without X-Forwarded-For: a proxy that isn't Cloudflare (a
+  local nginx) passes on whatever the client sent in it, so it would let anyone claim an
+  office address (and get past the certificate check from the LAN, F-1209). Cloudflare
+  sets X-Forwarded-For too, so its client is found there.
   """
   def client_ip(cf_connecting_ip, x_forwarded_for) do
-    candidates =
-      case cf_connecting_ip do
-        v when is_binary(v) and v != "" ->
-          [v]
+    from_forwarded =
+      (x_forwarded_for || "")
+      |> String.split(",", trim: true)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reverse()
+      |> Enum.find_value(fn candidate ->
+        case parse_ip(candidate) do
+          nil -> nil
+          ip -> if trusted?(ip), do: nil, else: ip
+        end
+      end)
 
-        _ ->
-          (x_forwarded_for || "")
-          |> String.split(",", trim: true)
-          |> Enum.map(&String.trim/1)
-          |> Enum.reverse()
-      end
-
-    Enum.find_value(candidates, fn candidate ->
-      case :inet.parse_strict_address(String.to_charlist(candidate)) do
-        {:ok, ip} ->
-          if trusted?(ip) and candidate != cf_connecting_ip, do: nil, else: normalize(ip)
-
-        _ ->
-          nil
-      end
-    end)
+    from_forwarded || parse_ip(cf_connecting_ip)
   end
+
+  defp parse_ip(value) when is_binary(value) and value != "" do
+    case :inet.parse_strict_address(String.to_charlist(value)) do
+      {:ok, ip} -> normalize(ip)
+      _ -> nil
+    end
+  end
+
+  defp parse_ip(_), do: nil
 
   # --- Changing -------------------------------------------------------------------
 

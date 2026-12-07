@@ -88,6 +88,19 @@ defmodule AskDriveWeb.GatewayTest do
     assert (build_conn() |> from({10, 0, 0, 4}) |> get("/login")).status == 403
   end
 
+  test "a proxy on the server relaying others isn't the server itself" do
+    enable!()
+
+    # a tunnel or nginx on this machine: every request comes from 127.0.0.1
+    relayed =
+      build_conn()
+      |> from({127, 0, 0, 1})
+      |> put_req_header("x-forwarded-for", "203.0.113.5")
+      |> get("/login")
+
+    assert relayed.status == 403
+  end
+
   test "saving the values doesn't switch the check on (F-206)" do
     {:ok, settings} =
       Gateway.validate(%{"secret" => @secret, "public_url" => "https://app.example.com"})

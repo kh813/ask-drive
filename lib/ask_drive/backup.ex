@@ -81,7 +81,12 @@ defmodule AskDrive.Backup do
 
       {:error, %{message: "cannot VACUUM from within a transaction"}} ->
         # In test sandbox or active transaction, copy database file directly
-        source_path = Repo.config() |> Keyword.get(:database)
+        # the desk's own file: Repo's configuration is the platform database's
+        source_path =
+          case AskDrive.Apps.current() do
+            %{primary: false, db_path: path} when is_binary(path) -> path
+            _ -> Repo.config() |> Keyword.get(:database)
+          end
 
         if source_path && File.exists?(source_path) do
           File.cp!(source_path, dest_file_path)

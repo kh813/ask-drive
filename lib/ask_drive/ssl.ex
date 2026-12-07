@@ -448,6 +448,8 @@ defmodule AskDrive.SSL do
   def handshake_test(cert_pem, key_pem, chain_pem \\ "") do
     dir = Path.join(System.tmp_dir!(), "askdrive_ssl_test_#{System.unique_integer([:positive])}")
     File.mkdir_p!(dir)
+    # the private key is written here for a moment: only this server's user may read it
+    File.chmod!(dir, 0o700)
 
     try do
       File.write!(path(dir, "cert.pem"), cert_pem)

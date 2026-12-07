@@ -34,9 +34,13 @@ defmodule AskDrive.NetworkTest do
       refute Network.trusted?(nil)
     end
 
-    test "the client's address: CF-Connecting-IP, else the nearest untrusted X-Forwarded-For" do
+    test "the client's address: the nearest untrusted X-Forwarded-For, else CF-Connecting-IP" do
       {:ok, _, :applied} = Network.update(%{"trusted_proxies" => "127.0.0.1, 10.0.0.2"})
-      assert Network.client_ip("203.0.113.9", "1.1.1.1") == {203, 0, 113, 9}
+      assert Network.client_ip("203.0.113.9", nil) == {203, 0, 113, 9}
+      # through a proxy that isn't Cloudflare, CF-Connecting-IP is whatever the client sent
+      assert Network.client_ip("10.0.0.50", "198.51.100.7") == {198, 51, 100, 7}
+      # a client making up the start of X-Forwarded-For: the proxy's own entry counts
+      assert Network.client_ip(nil, "10.0.0.50, 198.51.100.7") == {198, 51, 100, 7}
       # client, then an inner proxy (trusted) appended its own hop
       assert Network.client_ip(nil, "198.51.100.7, 10.0.0.2") == {198, 51, 100, 7}
       assert Network.client_ip(nil, "garbage") == nil

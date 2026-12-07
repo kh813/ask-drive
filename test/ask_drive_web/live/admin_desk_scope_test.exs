@@ -96,6 +96,15 @@ defmodule AskDriveWeb.AdminDeskScopeTest do
     assert render(view) =~ "このグループはもうありません"
   end
 
+  test "turning an account off closes its open screens (a chat too)" do
+    admin = user_fixture(admin_eligible: true)
+    other = user_fixture()
+    Phoenix.PubSub.subscribe(AskDrive.PubSub, "users_sessions:#{other.id}")
+
+    {:ok, _} = Accounts.update_user_status(admin, other, "disabled")
+    assert_receive %Phoenix.Socket.Broadcast{event: "disconnect"}
+  end
+
   describe "an open admin screen keeps checking its rights (N-618)" do
     test "a desk admin taken off the desk is sent away on the next event or tick", %{
       conn: conn,
