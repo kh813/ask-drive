@@ -206,3 +206,6 @@ msgstr ""
 
 msgid "has no Google Drive folder ID in it"
 msgstr ""
+
+msgid "enter the API key again when changing the endpoint"
+msgstr ""

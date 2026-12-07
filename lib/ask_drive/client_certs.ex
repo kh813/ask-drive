@@ -606,7 +606,10 @@ defmodule AskDrive.ClientCerts do
   # 16 characters from an alphabet without look-alikes, to read out or type
   defp password do
     alphabet = ~c"ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789"
-    for _ <- 1..16, into: "", do: <<Enum.random(alphabet)>>
+    # from the system's secure random source (Enum.random is predictable)
+    for byte <- :binary.bin_to_list(:crypto.strong_rand_bytes(16)),
+        into: "",
+        do: <<Enum.at(alphabet, rem(byte, length(alphabet)))>>
   end
 
   defp openssl!(args, env \\ []) do

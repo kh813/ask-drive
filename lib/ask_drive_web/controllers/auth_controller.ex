@@ -123,6 +123,14 @@ defmodule AskDriveWeb.AuthController do
 
   defp remember_return_to(conn, _), do: conn
 
+  # a path on this site, or `default`: anything else would end in an error page after the
+  # sign-in (redirect/2 refuses other sites)
+  defp local_path("/" <> rest = path, default) do
+    if String.starts_with?(rest, ["/", "\\"]), do: default, else: path
+  end
+
+  defp local_path(_, default), do: default
+
   defp ldap_enabled? do
     Ldap.enabled?(Settings.platform_setting!())
   rescue
@@ -136,7 +144,7 @@ defmodule AskDriveWeb.AuthController do
     if OAuth.login_enabled?() do
       conn
       |> delete_session(:oauth_redirect_uri)
-      |> start_oauth(:login, params["return_to"] || "/")
+      |> start_oauth(:login, local_path(params["return_to"], "/"))
     else
       conn
       |> put_flash(:error, "Google ログインは無効になっています。")
@@ -167,7 +175,7 @@ defmodule AskDriveWeb.AuthController do
       conn
       |> put_session(:oauth_app, params["app"])
       |> put_session(:oauth_redirect_uri, redirect_uri)
-      |> start_oauth(:drive, params["return_to"] || "/admin?tab=settings", extra)
+      |> start_oauth(:drive, local_path(params["return_to"], "/admin?tab=settings"), extra)
     else
       not_drive_manager(conn, params["app"])
     end
@@ -375,7 +383,7 @@ defmodule AskDriveWeb.AuthController do
 
       conn
       |> put_flash(:info, "Google アカウントの連携を解除しました。")
-      |> redirect(to: params["return_to"] || ~p"/admin?tab=settings")
+      |> redirect(to: local_path(params["return_to"], ~p"/admin?tab=settings"))
     else
       not_drive_manager(conn, params["app"])
     end

@@ -401,7 +401,11 @@ defmodule AskDriveWeb.ChatLive do
     end
   end
 
+  # stopped (停止 / リセット) after the answer was ready but before it arrived: drop it
   @impl true
+  def handle_async(:answer, {:ok, _result}, %{assigns: %{pending: nil}} = socket),
+    do: {:noreply, socket}
+
   def handle_async(:answer, {:ok, result}, socket) do
     summarise? = result.tier == 2 and result.chunks != [] and ChatSummary.enabled?()
     %{thread: thread, context: context} = socket.assigns.pending

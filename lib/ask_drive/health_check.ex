@@ -71,7 +71,9 @@ defmodule AskDrive.HealthCheck do
     ArgumentError -> nil
   end
 
-  defp store(key, results) do
+  defp store({slug, locale, _version} = key, results) do
+    # a result made for settings since changed is never asked for again
+    :ets.match_delete(@table, {{slug, locale, :_}, :_, :_})
     :ets.insert(@table, {key, System.monotonic_time(:millisecond), results})
   rescue
     ArgumentError -> :ok

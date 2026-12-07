@@ -328,9 +328,32 @@ defmodule AskDrive.Runtime.Mode do
     do_mode_transition(old_mode, new_mode)
   end
 
-  defp do_mode_transition(_old_mode, :daytime) do
-    setting = Settings.get_setting()
+  # every desk's models, not only the first desk's: each desk may use its own (spec 6.11)
+  defp desk_settings do
+    AskDrive.Apps.each(fn _app -> Settings.get_setting() end)
+    |> Enum.map(fn {_app, setting} -> setting end)
+    |> Enum.reject(&is_nil/1)
+    |> Enum.uniq_by(&{&1.batch_model, &1.embed_model, &1.ollama_host})
+  rescue
+    _ -> List.wrap(Settings.get_setting())
+  end
 
+  defp do_mode_transition(_old_mode, :daytime) do
+    Enum.each(desk_settings(), &enter_daytime/1)
+    :ok
+  end
+
+  defp do_mode_transition(_old_mode, :standby) do
+    Enum.each(desk_settings(), &enter_standby/1)
+    :ok
+  end
+
+  defp do_mode_transition(_old_mode, :night_batch) do
+    # Handled phase-by-phase in AskDrive.Batch.Scheduler
+    :ok
+  end
+
+  defp enter_daytime(setting) do
     if setting do
       # 1. Unload generation model to guarantee RAM headroom (R-103). A no-op for remote
       #    providers, which hold no local memory (R-106).
@@ -350,9 +373,7 @@ defmodule AskDrive.Runtime.Mode do
     :ok
   end
 
-  defp do_mode_transition(_old_mode, :standby) do
-    setting = Settings.get_setting()
-
+  defp enter_standby(setting) do
     if setting do
       # Unload both generation and embedding models
       LLM.unload_model(setting.batch_model, setting: setting)
@@ -363,11 +384,6 @@ defmodule AskDrive.Runtime.Mode do
       )
     end
 
-    :ok
-  end
-
-  defp do_mode_transition(_old_mode, :night_batch) do
-    # Handled phase-by-phase in AskDrive.Batch.Scheduler
     :ok
   end
 end

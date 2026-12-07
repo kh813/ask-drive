@@ -220,7 +220,7 @@ defmodule AskDrive.Batch.EmbedChunksWorker do
   # One batch; on a timeout, its halves one after the other (a slow CPU, not a broken server)
   defp embed_batch(batch, setting) do
     result =
-      Semaphore.run(fn ->
+      Semaphore.embedding(setting, fn ->
         LLM.embed(setting.embed_model, batch,
           setting: setting,
           timeout: embed_timeout(length(batch)),

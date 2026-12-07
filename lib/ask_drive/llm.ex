@@ -467,8 +467,10 @@ defmodule AskDrive.LLM do
 
         # A thinking model (Gemini 3 and later think by default) spends its output limit
         # on thinking first: give it room, and keep the thinking down where that's possible
+        # one try, answered well within the time the screen waits (no retries on a busy
+        # model or a rate limit: the result says what happened)
         test_opts =
-          [setting: setting, max_tokens: 512, timeout: 30_000] ++
+          [setting: setting, max_tokens: 512, timeout: 25_000, retry: false] ++
             if(provider in ["gemini", "vertex"], do: [think: false], else: [])
 
         case generate(model, "ping", test_opts) do
@@ -487,7 +489,7 @@ defmodule AskDrive.LLM do
         provider = embedding_provider(setting)
         model = embedding_model(setting)
 
-        case embed(model, ["ping"], setting: setting, timeout: 30_000) do
+        case embed(model, ["ping"], setting: setting, timeout: 25_000, retry: false) do
           {:ok, [vector | _]} ->
             {:ok,
              gettext("Connected to %{provider} / %{model} (%{dim} dimensions).",
@@ -526,6 +528,19 @@ defmodule AskDrive.LLM do
     setting = resolve_setting(setting)
 
     [base_url: base_url(provider, setting), api_key: api_key(provider, setting)]
+  end
+
+  # The server's own key (environment) only goes to the provider's own endpoint: never to
+  # an address entered in a desk's settings (N-620)
+  defp env_key(setting, provider) do
+    {var, url_field} =
+      case provider do
+        :openai -> {"OPENAI_API_KEY", :openai_base_url}
+        :anthropic -> {"ANTHROPIC_API_KEY", :anthropic_base_url}
+        :gemini -> {"GEMINI_API_KEY", :gemini_base_url}
+      end
+
+    if get(setting, url_field) in [nil, ""], do: System.get_env(var)
   end
 
   @doc """
@@ -569,9 +584,9 @@ defmodule AskDrive.LLM do
     setting = resolve_setting(setting)
 
     case normalize(provider) do
-      "openai" -> get(setting, :openai_api_key) || System.get_env("OPENAI_API_KEY")
-      "anthropic" -> get(setting, :anthropic_api_key) || System.get_env("ANTHROPIC_API_KEY")
-      "gemini" -> get(setting, :gemini_api_key) || System.get_env("GEMINI_API_KEY")
+      "openai" -> get(setting, :openai_api_key) || env_key(setting, :openai)
+      "anthropic" -> get(setting, :anthropic_api_key) || env_key(setting, :anthropic)
+      "gemini" -> get(setting, :gemini_api_key) || env_key(setting, :gemini)
       "vertex" -> get(setting, :vertex_api_key)
       _ -> nil
     end

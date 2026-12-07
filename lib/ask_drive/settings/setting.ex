@@ -468,6 +468,7 @@ defmodule AskDrive.Settings.Setting do
       message: "is not a supported authentication method"
     )
     |> validate_base_urls()
+    |> validate_key_follows_endpoint()
     |> validate_vertex_endpoint()
     |> validate_chat_summary_provider()
     |> validate_inclusion(:chat_answer_style, @chat_answer_styles,
@@ -506,6 +507,28 @@ defmodule AskDrive.Settings.Setting do
           else
             add_error(acc, field, "must be a URL starting with http:// or https://")
           end
+      end
+    end)
+  end
+
+  # A cloud provider's API key goes to its endpoint with every request, so a stored key
+  # never follows the endpoint to a new address: whoever changes it enters the key again
+  # (otherwise anyone allowed into the settings could have the key sent to a server of their
+  # own, N-620). Going back to the provider's own endpoint (blank) is always allowed.
+  @key_endpoints [
+    openai_base_url: :openai_api_key,
+    anthropic_base_url: :anthropic_api_key,
+    gemini_base_url: :gemini_api_key
+  ]
+
+  defp validate_key_follows_endpoint(changeset) do
+    Enum.reduce(@key_endpoints, changeset, fn {url_field, key_field}, acc ->
+      url = get_change(acc, url_field)
+
+      if is_binary(url) and url != "" and get_change(acc, key_field) == nil do
+        add_error(acc, url_field, "enter the API key again when changing the endpoint")
+      else
+        acc
       end
     end)
   end

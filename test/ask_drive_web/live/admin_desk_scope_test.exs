@@ -65,6 +65,37 @@ defmodule AskDriveWeb.AdminDeskScopeTest do
     refute Accounts.get_user_by_email("x@example.com")
   end
 
+  test "the first desk's screen doesn't change the platform's settings", %{
+    desk_admin: desk_admin
+  } do
+    # the first desk's settings are the platform's own row
+    {:ok, _} = Accounts.add_app_admin(desk_admin, "it-support")
+    conn = build_conn() |> log_in_user(desk_admin) |> log_in_app_admin(desk_admin, "it-support")
+    before = AskDrive.Settings.platform_setting!()
+    {:ok, view, _html} = live(conn, "/it-support/admin?tab=settings")
+
+    render_hook(view, "save_settings", %{
+      "setting" => %{
+        "allowed_domain" => "evil.example",
+        "admin_session_minutes" => "100000",
+        "update_rc_enabled" => "true",
+        "maintenance_message" => "点検中"
+      }
+    })
+
+    after_save = AskDrive.Settings.platform_setting!()
+    assert after_save.allowed_domain == before.allowed_domain
+    assert after_save.admin_session_minutes == before.admin_session_minutes
+    assert after_save.update_rc_enabled == before.update_rc_enabled
+  end
+
+  test "issuing a certificate for a group that no longer exists doesn't crash" do
+    admin = user_fixture(admin_eligible: true)
+    {:ok, view, _html} = live(build_conn() |> log_in_admin(admin), "/admin")
+    render_hook(view, "issue_client_cert", %{"group_id" => "999999"})
+    assert render(view) =~ "このグループはもうありません"
+  end
+
   describe "an open admin screen keeps checking its rights (N-618)" do
     test "a desk admin taken off the desk is sent away on the next event or tick", %{
       conn: conn,

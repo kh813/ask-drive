@@ -31,6 +31,16 @@ defmodule AskDrive.LLM.Semaphore do
   end
 
   @doc """
+  For the batch's embeddings: in a slot when the embedding model runs on this machine,
+  waiting as long as it takes (another desk's local generation may hold the slot for
+  minutes, and giving up would fail that desk's batch); on a cloud API, at once — it uses
+  none of this machine's memory, so it doesn't queue behind local work.
+  """
+  def embedding(setting, fun) when is_function(fun, 0) do
+    if AskDrive.LLM.local_embedding?(setting), do: run(fun, :infinity), else: fun.()
+  end
+
+  @doc """
   Runs the given function within a concurrency-controlled slot.
 
   A holder or a waiter that dies (a stopped batch's task) gives its slot or its place back,

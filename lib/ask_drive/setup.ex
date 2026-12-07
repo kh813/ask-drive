@@ -132,7 +132,10 @@ defmodule AskDrive.Setup do
   # 12 characters from an alphabet without look-alikes, grouped: "K7QX-M4PD-9HTA"
   @alphabet ~c"ABCDEFGHJKMNPQRSTUVWXYZ23456789"
   defp generate_code do
-    for(_ <- 1..12, do: Enum.random(@alphabet))
+    # from the system's secure random source (Enum.random is predictable)
+    :crypto.strong_rand_bytes(12)
+    |> :binary.bin_to_list()
+    |> Enum.map(&Enum.at(@alphabet, rem(&1, length(@alphabet))))
     |> Enum.chunk_every(4)
     |> Enum.map_join("-", &to_string/1)
   end

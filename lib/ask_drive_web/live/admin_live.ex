@@ -367,6 +367,27 @@ defmodule AskDriveWeb.AdminLive do
     end
   end
 
+  defp issue_client_cert(socket, group, params) do
+    case AskDrive.ClientCerts.issue(group, socket.assigns.current_user.email, params) do
+      {:ok, issued} ->
+        token =
+          AskDrive.ClientCerts.stash_download(
+            issued.p12,
+            issued.filename,
+            group.name,
+            issued.cert.serial
+          )
+
+        {:noreply,
+         socket
+         |> assign(:issued_cert, issued_panel(group, issued.cert, issued.password, token, false))
+         |> load_dashboard_data()}
+
+      {:error, message} ->
+        {:noreply, put_flash(socket, :error, message)}
+    end
+  end
+
   # another administrator deleted the desk in the meantime
   defp desk_gone(socket) do
     socket
@@ -890,25 +911,19 @@ defmodule AskDriveWeb.AdminLive do
   end
 
   def handle_event("issue_client_cert", %{"group_id" => id} = params, socket) do
-    group = Enum.find(socket.assigns.client_cert_groups, &(to_string(&1.id) == id))
-
-    case AskDrive.ClientCerts.issue(group, socket.assigns.current_user.email, params) do
-      {:ok, issued} ->
-        token =
-          AskDrive.ClientCerts.stash_download(
-            issued.p12,
-            issued.filename,
-            group.name,
-            issued.cert.serial
-          )
-
+    # read again: another administrator may have deleted the group a moment ago
+    case parse_int(id) && AskDrive.PlatformRepo.get(AskDrive.ClientCerts.Group, parse_int(id)) do
+      nil ->
         {:noreply,
          socket
-         |> assign(:issued_cert, issued_panel(group, issued.cert, issued.password, token, false))
+         |> put_flash(
+           :error,
+           gettext("This group no longer exists. The list has been refreshed.")
+         )
          |> load_dashboard_data()}
 
-      {:error, message} ->
-        {:noreply, put_flash(socket, :error, message)}
+      group ->
+        issue_client_cert(socket, group, params)
     end
   end
 
@@ -1332,7 +1347,6 @@ defmodule AskDriveWeb.AdminLive do
       {:error, changeset} ->
         {:noreply,
          socket
-         |> assign(:form, to_form(changeset))
          |> put_flash(
            :error,
            gettext("Could not save: %{errors}", errors: changeset_messages(changeset))
@@ -1626,6 +1640,7 @@ defmodule AskDriveWeb.AdminLive do
   def handle_event("save_settings", %{"setting" => setting_params}, socket) do
     setting_params =
       setting_params
+      |> drop_platform_fields(socket.assigns.scope)
       |> maybe_default_cloud_model()
       |> normalize_chat_summary_params()
       |> put_ollama_embedding_dim(socket.assigns.ollama_catalog, socket.assigns.setting)
@@ -1660,10 +1675,21 @@ defmodule AskDriveWeb.AdminLive do
   @impl true
   def handle_event("test_connection", %{"role" => role}, socket) do
     role_atom = if role == "embedding", do: :embedding, else: :generation
-    result = LLM.connection_test(role_atom, socket.assigns.setting)
+    setting = socket.assigns.setting
+    locale = Gettext.get_locale(AskDriveWeb.Gettext)
 
+    # in its own process: a model still loading (or a rate limit) can take longer than the
+    # browser waits for an answer to a click, and it would then reload the page
     {:noreply,
-     assign(socket, :connection_test, Map.put(socket.assigns.connection_test, role_atom, result))}
+     socket
+     |> assign(:connection_test, Map.put(socket.assigns.connection_test, role_atom, :running))
+     |> start_async(
+       {:connection_test, role_atom},
+       AskDrive.Apps.bind(fn ->
+         Gettext.put_locale(AskDriveWeb.Gettext, locale)
+         LLM.connection_test(role_atom, setting)
+       end)
+     )}
   end
 
   @impl true
@@ -2470,11 +2496,40 @@ defmodule AskDriveWeb.AdminLive do
     """
   end
 
+  # Settings that apply to the whole installation (login, its domain, elevation time, the
+  # night's hours, updates, notices): saved from the platform admin screen only. The first
+  # desk's settings are the platform's own row, so a desk screen sending them (by hand over
+  # the socket) would otherwise change them for everyone.
+  @platform_setting_fields ~w(allowed_domain google_client_id google_client_secret
+    oauth_login_enabled admin_session_minutes batch_start_hour batch_end_hour
+    batch_deadline_hour update_check_enabled update_auto_apply update_rc_enabled
+    google_chat_webhook_url)
+
+  defp drop_platform_fields(params, :platform), do: params
+  defp drop_platform_fields(params, _scope), do: Map.drop(params, @platform_setting_fields)
+
   defp save_settings(socket, setting_params) do
     # `vec0` fixes the vector width at CREATE time, so a new embedding model or dimension
     # means dropping and rebuilding the index before anything can be re-embedded (F-809).
     reindex? = Settings.reindex_required?(socket.assigns.setting, setting_params)
 
+    # a batch embedding now would keep writing the old model's vectors into the rebuilt
+    # index: those documents would then never be embedded again
+    if reindex? and AskDrive.Batch.Scheduler.running?() do
+      {:noreply,
+       put_flash(
+         socket,
+         :error,
+         gettext(
+           "Not saved: the embedding model can't change while a batch is running. Stop the batch or wait for it to finish."
+         )
+       )}
+    else
+      do_save_settings(socket, setting_params, reindex?)
+    end
+  end
+
+  defp do_save_settings(socket, setting_params, reindex?) do
     case Settings.update_setting(socket.assigns.setting, setting_params) do
       {:ok, updated} ->
         # whether Ollama is needed now (and running if so); pulling models is the platform
@@ -7099,6 +7154,7 @@ defmodule AskDriveWeb.AdminLive do
                         id={"test-#{role}-btn"}
                         phx-click="test_connection"
                         phx-value-role={role}
+                        disabled={Map.get(@connection_test, role) == :running}
                         class="px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-[11px] font-medium transition"
                       >
                         {gettext("Test connection")}
@@ -7110,6 +7166,13 @@ defmodule AskDriveWeb.AdminLive do
                         <p class="text-[11px] text-emerald-600 dark:text-emerald-400">{message}</p>
                       <% {:error, message} -> %>
                         <p class="text-[11px] text-red-600 dark:text-red-400">{message}</p>
+                      <% :running -> %>
+                        <p
+                          id={"test-#{role}-running"}
+                          class="text-[11px] text-zinc-500 animate-pulse"
+                        >
+                          {gettext("Testing…")}
+                        </p>
                       <% _ -> %>
                     <% end %>
                   </div>
@@ -8360,6 +8423,20 @@ defmodule AskDriveWeb.AdminLive do
          )}
     end
   end
+
+  def handle_async({:connection_test, role}, {:ok, result}, socket),
+    do:
+      {:noreply,
+       assign(socket, :connection_test, Map.put(socket.assigns.connection_test, role, result))}
+
+  def handle_async({:connection_test, role}, {:exit, reason}, socket),
+    do:
+      {:noreply,
+       assign(
+         socket,
+         :connection_test,
+         Map.put(socket.assigns.connection_test, role, {:error, inspect(reason)})
+       )}
 
   def handle_async(:drive_sync_test, {:ok, result}, socket),
     do: {:noreply, assign(socket, :drive_sync_test, result)}

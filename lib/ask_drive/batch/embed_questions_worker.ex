@@ -31,7 +31,7 @@ defmodule AskDrive.Batch.EmbedQuestionsWorker do
     questions = Enum.map(qas, & &1.question)
 
     embed_result =
-      Semaphore.run(fn ->
+      Semaphore.embedding(setting, fn ->
         LLM.embed(setting.embed_model, questions, setting: setting)
       end)
 
@@ -68,7 +68,7 @@ defmodule AskDrive.Batch.EmbedQuestionsWorker do
     setting = Settings.get_setting!()
 
     embed_result =
-      Semaphore.run(fn ->
+      Semaphore.embedding(setting, fn ->
         LLM.embed(setting.embed_model, [qa.question], setting: setting)
       end)
 

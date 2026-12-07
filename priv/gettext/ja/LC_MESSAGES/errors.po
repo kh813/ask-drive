@@ -193,3 +193,6 @@ msgstr "フォルダではなくファイルのリンクです。Google Drive �
 
 msgid "has no Google Drive folder ID in it"
 msgstr "Google Drive のフォルダの URL として読み取れませんでした。Google Drive でフォルダを開き、ブラウザのアドレス欄の URL をそのまま貼り付けてください"
+
+msgid "enter the API key again when changing the endpoint"
+msgstr "は、変更するときに API キーも入力し直してください"
