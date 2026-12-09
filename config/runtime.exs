@@ -57,9 +57,19 @@ if config_env() == :prod do
     database: database_path,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "5")
 
+  # The session cookie (who is signed in, admin elevation) is signed with this key, so it must
+  # never be a value anyone can read (N-624). Without SECRET_KEY_BASE it is derived from the
+  # secret ASK_DRIVE_ENCRYPTION_KEY; the public placeholder is only for a build with neither,
+  # and AskDrive.SecretKeyBase refuses to serve with it.
   secret_key_base =
     System.get_env("SECRET_KEY_BASE") ||
-      "D3faul7S3cr3tK3y8as3ForPr0dBuildOnlyMust0verrideInEnvFile123456789012"
+      case System.get_env("ASK_DRIVE_ENCRYPTION_KEY") do
+        key when is_binary(key) and key != "" ->
+          :crypto.mac(:hmac, :sha512, key, "AskDrive secret_key_base v1") |> Base.encode64()
+
+        _ ->
+          "D3faul7S3cr3tK3y8as3ForPr0dBuildOnlyMust0verrideInEnvFile123456789012"
+      end
 
   port = String.to_integer(System.get_env("ASK_DRIVE_HTTP_PORT") || "4000")
   host = System.get_env("PHX_HOST") || "localhost"

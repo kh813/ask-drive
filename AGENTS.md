@@ -9,6 +9,7 @@ This is a web application written using the Phoenix web framework.
   - `README.md`: update the parts that operators and administrators read (setup, operation, settings)
   - `docs/FAQ.md`: update it when the change affects what desk administrators see or do
   - Remove or correct descriptions that the change makes outdated, rather than leaving them alongside the new ones
+- **Security checklist** (`docs/security-checklist.md`, spec 9.6): before each release, and whenever you add or change something that takes input (a route, a form, a LiveView event, an upload), run `mix test --only security` and `mix hex.audit`, and go through the checklist. Add a test for a new input to `test/ask_drive_web/security_test.exs` (or the checklist line naming the test that covers it)
 - **Before each stable release, add the previous stable version's database for the upgrade test** (spec 12.10): `MIX_ENV=test mix ask_drive.upgrade_fixture vPREVIOUS` writes `test/fixtures/upgrade/vPREVIOUS.db`; commit it with the release. Keep the file of the `min_upgrade_from` version; older ones can be removed
 - **Never release (push a `vX.Y.Z` tag) unless every test passes**:
   - Run the full `mix test` (and `mix precommit`) on the release commit first; any failure blocks the release, even one that looks unrelated or was already failing before the change

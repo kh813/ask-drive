@@ -253,13 +253,13 @@ defmodule AskDriveWeb.SetupLive do
         autocomplete={@autocomplete}
         class={[
           "w-full px-3 py-2 rounded-lg border bg-white dark:bg-zinc-950 text-sm",
-          if(@errors[String.to_atom(@name)],
+          if(@errors[String.to_existing_atom(@name)],
             do: "border-red-400",
             else: "border-zinc-300 dark:border-zinc-700"
           )
         ]}
       />
-      <span :if={msg = @errors[String.to_atom(@name)]} class="block text-xs text-red-600">{msg}</span>
+      <span :if={msg = @errors[String.to_existing_atom(@name)]} class="block text-xs text-red-600">{msg}</span>
       <span :if={@inner_block != []} class="block text-xs text-zinc-500 leading-relaxed">
         {render_slot(@inner_block)}
       </span>

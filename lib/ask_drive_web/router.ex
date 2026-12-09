@@ -3,13 +3,24 @@ defmodule AskDriveWeb.Router do
 
   import AskDriveWeb.UserAuth
 
+  @csp "base-uri 'self'; object-src 'none'; frame-ancestors 'self'"
+
+  @doc "The Content-Security-Policy every page is sent with (N-625)."
+  def content_security_policy, do: @csp
+
   pipeline :browser do
     plug :accepts, ["html"]
     plug :fetch_session
     plug :fetch_live_flash
     plug :put_root_layout, html: {AskDriveWeb.Layouts, :root}
     plug :protect_from_forgery
-    plug :put_secure_browser_headers
+    # nosniff, frame and referrer headers, plus a CSP that keeps other sites from framing the
+    # pages (clickjacking) and stops injected <base> / <object> tags (N-625)
+    plug :put_secure_browser_headers, %{
+      "content-security-policy" => @csp,
+      "x-frame-options" => "SAMEORIGIN"
+    }
+
     plug AskDriveWeb.Plugs.SetLocale
     plug :fetch_current_user
     # only devices with a certificate issued here, when restricted (spec 6.14) — before the

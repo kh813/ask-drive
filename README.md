@@ -211,6 +211,18 @@ Google Cloud のプロジェクト ID (空欄: 指定しない): my-project-123
 
 このほか、`admin`・`auth`・`mtls`・`network`（`network gateway-off` を含む）・`backup`・`drive` の各コマンドがあります（各節を参照。一覧は `./app.sh help`）。
 
+### セキュリティの点検
+
+脆弱性の点検項目は [docs/security-checklist.md](docs/security-checklist.md) にまとめてあります。リリースの前と、ログイン画面やフォームなど入力を受け付ける箇所を変えたときは、次を実行してください（自動で確かめられる項目はテストにしてあります）。
+
+```bash
+mix test --only security   # チェックリストの S-01〜S-10
+mix hex.audit              # 依存ライブラリの脆弱性勧告（0 件であること）
+```
+
+- `.env.prod` の `SECRET_KEY_BASE`（セッションの署名鍵）がない場合は、`ASK_DRIVE_ENCRYPTION_KEY` から自動で作ります。どちらもない場合や、公開されている値・短すぎる値の場合は、だれでもログイン状態を偽造できてしまうため、AskDrive は起動しません（ログに `SECRET_KEY_BASE is not set to a secret value` と出ます）。`mix phx.gen.secret` で作った値を `.env.prod` の `SECRET_KEY_BASE=` に書いて起動し直してください。`./app.sh setup` で作った `.env.prod` には最初から入っています。
+- チャットの質問は 2,000 文字までです。
+
 ### 管理画面からのアップデート（v0.1.30 以降）
 
 全体管理の **「アップデート」** タブから、サーバーで操作しなくても AskDrive を更新できます。新しいバージョンは、サーバーとバッチを動かしたまま裏でビルドし、ビルドが終わったら 30 秒ほどの再起動で切り替えます。

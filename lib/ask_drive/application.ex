@@ -5,8 +5,13 @@ defmodule AskDrive.Application do
 
   use Application
 
+  @check_secret_key_base? Mix.env() not in [:dev, :test]
+
   @impl true
   def start(_type, _args) do
+    # never serve with a session signing key anyone can know (N-624)
+    if @check_secret_key_base?, do: AskDrive.SecretKeyBase.ensure_safe!()
+
     # HTTPS (spec 6.10): make sure a certificate exists and point the endpoint at it (and at
     # the configured ports, F-1013) before the endpoint starts.
     AskDrive.SSL.configure_endpoint!()

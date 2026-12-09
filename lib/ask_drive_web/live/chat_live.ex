@@ -1,6 +1,10 @@
 defmodule AskDriveWeb.ChatLive do
   use AskDriveWeb, :live_view
 
+  # the longest question accepted (F-440): the input box stops there, and the server refuses
+  # anything longer sent around it
+  @max_question_length 2000
+
   alias AskDrive.{
     Accounts,
     Answering,
@@ -324,50 +328,70 @@ defmodule AskDriveWeb.ChatLive do
   defp ask(socket, question, thread, kind) do
     trimmed = String.trim(question)
 
-    if trimmed == "" or socket.assigns.loading do
-      socket
-    else
-      in_thread = Enum.filter(socket.assigns.messages, &(&1.thread == thread))
-      context = if kind == :follow_up, do: thread_context(in_thread), else: []
+    cond do
+      trimmed == "" or socket.assigns.loading ->
+        socket
 
-      opts =
-        if kind == :follow_up,
-          do: [context: Enum.map(context, & &1.question), exclude_qa_ids: shown_qa_ids(in_thread)],
-          else: []
+      # sent past the box's maxlength (a script, the socket directly): a question that long
+      # would only cost the model and the cloud API (F-440)
+      String.length(trimmed) > @max_question_length ->
+        put_flash(
+          socket,
+          :error,
+          gettext("The question is too long. Please keep it within %{max} characters.",
+            max: @max_question_length
+          )
+        )
 
-      user_msg = %{
-        id: System.unique_integer([:positive]),
-        role: :user,
-        thread: thread,
-        follow_up?: kind == :follow_up,
-        content: trimmed,
-        inserted_at: DateTime.utc_now()
-      }
-
-      user = socket.assigns.current_user
-      follow_up? = kind == :follow_up
-
-      # Answer off the LiveView process: a query embedding can wait on a busy local model
-      # (e.g. while a batch is generating), and doing it inline froze the page with no
-      # feedback until it finished. The question shows at once with a "searching" bubble.
-      socket
-      |> assign(:messages, add_to_thread(socket.assigns.messages, thread, [user_msg]))
-      |> assign(:latest_question, user_msg.id)
-      |> assign(:loading, true)
-      |> assign(:pending, %{thread: thread, context: context})
-      |> assign(:followup_thread, nil)
-      |> then(&if(kind == :new, do: assign(&1, :form, to_form(%{"question" => ""})), else: &1))
-      # bind: the task must search this app's database, not the platform's (spec 6.11)
-      |> start_async(
-        :answer,
-        AskDrive.Apps.bind(fn ->
-          # who asked and the tokens it used, for the 「利用状況」 tab (F-1415)
-          Usage.track_question(user, follow_up?, fn ->
-            Answering.ask(trimmed, opts)
-          end)
-        end)
-      )
+      true ->
+        answer(socket, trimmed, thread, kind)
     end
+  end
+
+  @doc "The longest question accepted, in characters (F-440)."
+  def max_question_length, do: @max_question_length
+
+  defp answer(socket, trimmed, thread, kind) do
+    in_thread = Enum.filter(socket.assigns.messages, &(&1.thread == thread))
+    context = if kind == :follow_up, do: thread_context(in_thread), else: []
+
+    opts =
+      if kind == :follow_up,
+        do: [context: Enum.map(context, & &1.question), exclude_qa_ids: shown_qa_ids(in_thread)],
+        else: []
+
+    user_msg = %{
+      id: System.unique_integer([:positive]),
+      role: :user,
+      thread: thread,
+      follow_up?: kind == :follow_up,
+      content: trimmed,
+      inserted_at: DateTime.utc_now()
+    }
+
+    user = socket.assigns.current_user
+    follow_up? = kind == :follow_up
+
+    # Answer off the LiveView process: a query embedding can wait on a busy local model
+    # (e.g. while a batch is generating), and doing it inline froze the page with no
+    # feedback until it finished. The question shows at once with a "searching" bubble.
+    socket
+    |> assign(:messages, add_to_thread(socket.assigns.messages, thread, [user_msg]))
+    |> assign(:latest_question, user_msg.id)
+    |> assign(:loading, true)
+    |> assign(:pending, %{thread: thread, context: context})
+    |> assign(:followup_thread, nil)
+    |> then(&if(kind == :new, do: assign(&1, :form, to_form(%{"question" => ""})), else: &1))
+    # bind: the task must search this app's database, not the platform's (spec 6.11)
+    |> start_async(
+      :answer,
+      AskDrive.Apps.bind(fn ->
+        # who asked and the tokens it used, for the 「利用状況」 tab (F-1415)
+        Usage.track_question(user, follow_up?, fn ->
+          Answering.ask(trimmed, opts)
+        end)
+      end)
+    )
   end
 
   # the thread's exchanges so far: each question with the answer shown for it
@@ -1520,6 +1544,7 @@ defmodule AskDriveWeb.ChatLive do
                   name="question"
                   id="chat-input"
                   rows="1"
+                  maxlength={max_question_length()}
                   phx-hook=".ChatComposer"
                   placeholder={gettext("Ask a new question about Google Drive documents...")}
                   class="block w-full max-h-48 resize-none overflow-y-auto px-4 py-3 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 text-sm leading-5 text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 shadow-sm transition"
@@ -1636,6 +1661,7 @@ defmodule AskDriveWeb.ChatLive do
             name="followup[question]"
             id={"followup-input-#{@thread}"}
             rows="1"
+            maxlength={max_question_length()}
             phx-hook=".ChatComposer"
             phx-mounted={JS.focus()}
             placeholder={gettext("Ask more about this answer...")}

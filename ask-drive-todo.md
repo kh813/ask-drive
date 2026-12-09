@@ -518,6 +518,17 @@ mix hex.audit
 - [x] 30-6 単体・LiveView テスト作成と **ビルドゲート**
 - [x] 30-7 インデックス対象データ（ファイル形式別・文書個別）のトークン効率・密度（Tokens/KB）・有効テキスト比率分析および改善アドバイス表示（仕様 14.6）
 
+## Phase 44 — 入力を受け付ける箇所の脆弱性の点検とセキュリティチェックリスト 【実装済み・未リリース】
+
+仕様書 9.6 節（N-624、N-625）、F-440。2026-12-09 に、ログイン画面・合言葉・昇格・チャット・言語の切り替えなど入力を受け付ける箇所を中心に点検した。点検項目は `docs/security-checklist.md`、自動の確認は `test/ask_drive_web/security_test.exs`（`mix test --only security`）。
+
+- [x] 44-1 `SECRET_KEY_BASE` がないと、リポジトリにある公開された署名鍵で本番が動き、だれでも任意の利用者（管理者の昇格を含む）のセッションの Cookie を作れた。`ASK_DRIVE_ENCRYPTION_KEY` から導き、公開された値・短い値ではサーバーとして起動しない（N-624、`AskDrive.SecretKeyBase`）
+- [x] 44-2 依存ライブラリの脆弱性勧告 11 件を解消（`phoenix_live_view` 1.2.15: `"url"` なしの join で `live_session` の `on_mount` を飛ばせる、`phoenix` 1.8.17、`plug` 1.20.4、`plug_crypto` 2.2.1、`phoenix_html` 4.4.0、`ecto` 3.14.3（3.15 は ecto_sqlite3 0.25 と合わず結合のクエリが失敗するため、`ecto_sql` を 3.15 未満にとどめる）、`db_connection` 2.10.3、`decimal` 3.2、`saxy` 1.7、`idna` 8.0（`swoosh` 1.31 に上げて））
+- [x] 44-3 チャットの質問に長さの上限がなかった（Socket から巨大な質問を送ると、ローカル LLM の占有やクラウド API の費用につながる）。2,000 文字まで、サーバー側でも断る（F-440）
+- [x] 44-4 言語の切り替えのあと、Referer が `//host` だと戻り先の検査でエラー画面になった。このサイト内のパスだけを使う（N-625）
+- [x] 44-5 `Content-Security-Policy`（`frame-ancestors 'self'`・`object-src 'none'`・`base-uri 'self'`）と `X-Frame-Options` を付ける（N-625）
+- [x] 44-6 セキュリティチェックリスト（`docs/security-checklist.md`）と、その項目を確かめるテスト（`security_test.exs`、`@moduletag :security`）
+
 ## Phase 43 — 複数の窓口・同時アクセスに向けたセキュリティと不具合の点検 【実装済み・未リリース】
 
 仕様書 9.5 節（同時アクセス）、9.6 節（N-618、N-619）。2026-12-07 に、複数の窓口が設定され何人かが同時に使う前提でコードを点検し、見つかったものを直した。
